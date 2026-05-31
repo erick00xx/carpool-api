@@ -1,0 +1,69 @@
+# Visual Studio / .NET
+bin/
+obj/
+**/bin/
+**/obj/
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# NuGet
+.nuget/
+packages/
+*.nupkg
+
+# Publish output
+publish/
+**/publish/
+*.Publish.xml
+
+# Dotnet tools and caches
+.dotnet/
+project.lock.json
+project.fragment.lock.json
+
+# User secrets and environment
+secrets.json
+.env
+
+# Docker
+.dockerignore
+
+# Databases
+*.db
+*.sqlite
+*.mdf
+*.ldf
+
+# Certificates
+*.pfx
+*.cer
+
+# Test output
+TestResults/
+coverage/
+
+# Node
+node_modules/
+
+# Misc
+*.log
+*.tmp
+*.temp
