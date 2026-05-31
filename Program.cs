@@ -78,6 +78,33 @@ builder.Services.AddAuthentication(options =>
 
 var app = builder.Build();
 
+
+// --- INICIO: AUTO-MIGRACIÓN DE BASE DE DATOS ---
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        
+        Console.WriteLine("Verificando migraciones pendientes...");
+        if (context.Database.GetPendingMigrations().Any())
+        {
+            Console.WriteLine("Aplicando migraciones pendientes a la base de datos...");
+            context.Database.Migrate();
+            Console.WriteLine("Migraciones aplicadas correctamente.");
+        }
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Ocurrió un error fatal al intentar migrar la base de datos durante el arranque.");
+        throw;
+    }
+}
+// --- FIN: AUTO-MIGRACIÓN ---
+
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
