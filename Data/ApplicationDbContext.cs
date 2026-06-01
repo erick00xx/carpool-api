@@ -16,4 +16,5 @@ public class ApplicationDbContext : DbContext
     public DbSet<StopPoint> StopPoints { get; set; }
     public DbSet<Ride> Rides { get; set; }
     public DbSet<RidePassenger> RidePassengers { get; set; }
+    public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 }

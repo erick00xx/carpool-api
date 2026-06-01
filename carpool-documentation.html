@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarpoolApi - Diccionario de Datos (Models)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121935;
+      --panel-2: #0f1730;
+      --text: #e9eefc;
+      --muted: #aab6da;
+      --accent: #5b8cff;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+      --line: #253158;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--bg), #070b17);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1a2550, #111a38);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+    .hero-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 { font-size: 1.6rem; }
+    h2 {
+      margin-top: 28px;
+      font-size: 1.25rem;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { margin-top: 18px; font-size: 1.05rem; color: #cdd8ff; }
+    p, li { color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 14px 0 6px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .chip {
+      display: inline-block;
+      border: 1px solid #32437a;
+      color: #dbe5ff;
+      background: #172247;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: .78rem;
+      margin-right: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: .92rem;
+    }
+    th {
+      background: #19264f;
+      color: #eaf0ff;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tr:hover td { background: #13204a; }
+    .yes { color: #ff9aa2; font-weight: 600; }
+    .no  { color: var(--ok); font-weight: 600; }
+    .small { font-size: .82rem; color: #9fb1e8; }
+    .toc a {
+      color: #bcd0ff;
+      text-decoration: none;
+    }
+    .toc a:hover { color: #fff; text-decoration: underline; }
+    .note {
+      background: #131e44;
+      border: 1px solid #2e3f79;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+    }
+    code {
+      color: #d2defe;
+      background: #151f44;
+      border: 1px solid #2a3a71;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: .85rem;
+    }
+    .footer {
+      border-top: 1px solid var(--line);
+      margin-top: 26px;
+      padding-top: 14px;
+      color: #91a5dc;
+      font-size: .84rem;
+    }
+
+    /* --- ESTILOS DEL VISOR DE IMAGENES --- */
+    .diagram-container {
+      background: rgba(18, 25, 53, 0.5);
+      border: 1px dashed #32437a;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .diagram-container p {
+      margin: 5px 0 10px;
+      font-size: 0.85rem;
+      color: #8da4e0;
+    }
+    .diagram-thumb {
+      max-width: 100%;
+      height: 200px;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid #2a3a71;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .diagram-thumb:hover {
+      transform: scale(1.01);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      border-color: var(--accent);
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(7, 11, 23, 0.95);
+      z-index: 1000;
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .modal.show { display: flex; }
+    .modal-header {
+      padding: 15px 24px;
+      background: var(--panel);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      z-index: 1001;
+    }
+    .modal-header h3 { margin: 0; color: var(--text); }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 28px;
+      cursor: pointer;
+    }
+    .close-btn:hover { color: #fff; }
+    .viewer-area {
+      flex: 1;
+      position: relative;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .viewer-area:active { cursor: grabbing; }
+    .viewer-area img {
+      transition: transform 0.1s ease-out;
+      transform-origin: center center;
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+    }
+    .controls {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      padding: 10px 20px;
+      border-radius: 30px;
+      display: flex;
+      gap: 15px;
+      z-index: 1001;
+      border: 1px solid var(--line);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+    .controls button {
+      background: #1a2550;
+      color: var(--text);
+      border: 1px solid #32437a;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .controls button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-content">
+        <h1>Diccionario de Datos - CarpoolApi (Models)</h1>
+        <p>Documentacion de las clases <strong>Models</strong> y <strong>Enums</strong>.</p>
+        <div>
+          <span class="chip">Proyecto: CarpoolApi</span>
+          <span class="chip">Fecha: 2026-05-31</span>
+          <span class="chip">Formato: HTML</span>
+        </div>
+        <div class="note">
+          <strong>Entidad base heredada por todos los modelos:</strong>
+          <ul>
+            <li><code>Id</code> (Guid, PK, identity)</li>
+            <li><code>CreatedAt</code> (DateTime)</li>
+            <li><code>CreatedBy</code> (Guid?)</li>
+            <li><code>UpdatedAt</code> (DateTime?)</li>
+            <li><code>UpdatedBy</code> (Guid?)</li>
+          </ul>
+        </div>
+      </div>
+      
+      <!-- Miniatura del Diagrama Integrada -->
+      <div class="diagram-container">
+        <h3 style="margin-top: 0;">Diagrama ER</h3>
+        <p>Click para ampliar</p>
+        <img src="diagram.png" alt="Diagrama de Base de Datos" class="diagram-thumb" onclick="openDiagram()" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22%3E%3Crect width=%22300%22 height=%22200%22 fill=%22%230f1730%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 fill=%22%23aab6da%22 font-family=%22sans-serif%22 font-size=%2214%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3EFalta diagram.png%3C/text%3E%3C/svg%3E';" />
+      </div>
+    </section>
+
+    <section class="card toc">
+      <h3>Índice de entidades</h3>
+      <div class="grid">
+        <div>
+          <a href="#driver">Driver</a><br>
+          <a href="#passwordresettoken">PasswordResetToken</a><br>
+          <a href="#ride">Ride</a><br>
+          <a href="#ridepassenger">RidePassenger</a><br>
+        </div>
+        <div>
+          <a href="#stoppoint">StopPoint</a><br>
+          <a href="#university">University</a><br>
+          <a href="#user">User</a><br>
+        </div>
+        <div>
+          <a href="#vehicle">Vehicle</a><br>
+          <a href="#enums">Enums</a><br>
+        </div>
+      </div>
+    </section>
+
+    <h2 id="driver">Driver</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>UserId</td><td>Guid</td><td class="no">No</td><td>FK - `User`</td><td>ID del usuario asociado a este perfil de conductor</td></tr>
+        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Indica si el conductor puede operar actualmente</td></tr>
+        <tr><td>LicenseNumber</td><td>string</td><td class="no">No</td><td>MaxLength(20)</td><td>Número de licencia de conducir</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="passwordresettoken">PasswordResetToken</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>UserId</td><td>Guid</td><td class="no">No</td><td>FK - `User`</td><td>Usuario asociado al token de recuperación</td></tr>
+        <tr><td>TokenHash</td><td>string</td><td class="no">No</td><td>-</td><td>Hash seguro del token</td></tr>
+        <tr><td>ExpiresAt</td><td>DateTime</td><td class="no">No</td><td>-</td><td>Fecha en que expira la validez del token</td></tr>
+        <tr><td>UsedAt</td><td>DateTime?</td><td class="yes">Sí</td><td>-</td><td>Fecha en que fue utilizado (nulo si sigue activo)</td></tr>
+        <tr><td>RequestIp</td><td>string?</td><td class="yes">Sí</td><td>-</td><td>Dirección IP desde la cual se solicitó la recuperación</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ride">Ride</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>UniversityId</td><td>Guid</td><td class="no">No</td><td>FK - `University`</td><td>Universidad a la que corresponde el trayecto</td></tr>
+        <tr><td>OriginStopPointId</td><td>Guid</td><td class="no">No</td><td>FK - `StopPoint`</td><td>Paradero de inicio del viaje</td></tr>
+        <tr><td>DestinationStopPointId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `StopPoint`</td><td>Paradero de destino del viaje</td></tr>
+        <tr><td>DriverId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `Driver`</td><td>Conductor asignado al viaje. Nulo si está en búsqueda</td></tr>
+        <tr><td>VehicleId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `Vehicle`</td><td>Vehículo que se utilizará en el viaje</td></tr>
+        <tr><td>Direction</td><td>string</td><td class="no">No</td><td>MaxLength(20)</td><td>Dirección del trayecto ("ToUniversity" o "FromUniversity")</td></tr>
+        <tr><td>MaxSeats</td><td>int</td><td class="no">No</td><td>-</td><td>Capacidad máxima de asientos ofrecidos</td></tr>
+        <tr><td>CurrentSeats</td><td>int</td><td class="no">No</td><td>-</td><td>Asientos ocupados actualmente</td></tr>
+        <tr><td>Status</td><td>RideStatus</td><td class="no">No</td><td>Enum</td><td>Estado actual del viaje</td></tr>
+        <tr><td>StatusChangedAt</td><td>DateTime</td><td class="no">No</td><td>Default: UtcNow</td><td>Fecha de la última actualización de estado</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="ridepassenger">RidePassenger</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>RideId</td><td>Guid</td><td class="no">No</td><td>FK - `Ride`</td><td>Viaje al que se inscribe el pasajero</td></tr>
+        <tr><td>UserId</td><td>Guid</td><td class="no">No</td><td>FK - `User`</td><td>Usuario que viaja como pasajero</td></tr>
+        <tr><td>Status</td><td>RidePassengerStatus</td><td class="no">No</td><td>Enum</td><td>Estado del pasajero en este viaje específico</td></tr>
+        <tr><td>JoinedAt</td><td>DateTime</td><td class="no">No</td><td>-</td><td>Fecha en la que el pasajero se unió al viaje</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="stoppoint">StopPoint</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>UniversityId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `University`</td><td>Si es nulo, es paradero externo. Si no, pertenece a una u.</td></tr>
+        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Disponibilidad del punto de encuentro</td></tr>
+        <tr><td>Name</td><td>string</td><td class="no">No</td><td>MaxLength(100)</td><td>Nombre descriptivo del paradero</td></tr>
+        <tr><td>Latitude</td><td>double</td><td class="no">No</td><td>-</td><td>Coordenada de latitud</td></tr>
+        <tr><td>Longitude</td><td>double</td><td class="no">No</td><td>-</td><td>Coordenada de longitud</td></tr>
+        <tr><td>RadiusMeters</td><td>int</td><td class="no">No</td><td>-</td><td>Radio de tolerancia en metros para marcar llegada</td></tr>
+        <tr><td>Address</td><td>string</td><td class="no">No</td><td>MaxLength(255)</td><td>Dirección en texto del punto</td></tr>
+        <tr><td>IsPickupPoint</td><td>bool</td><td class="no">No</td><td>-</td><td>Habilitado como punto de recogida (origen)</td></tr>
+        <tr><td>IsDropoffPoint</td><td>bool</td><td class="no">No</td><td>-</td><td>Habilitado como punto de bajada (destino)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="university">University</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Indica si la universidad está activa en el sistema</td></tr>
+        <tr><td>Name</td><td>string</td><td class="no">No</td><td>MaxLength(100)</td><td>Nombre oficial de la universidad</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="user">User</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>UniversityId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `University`</td><td>Referencia a la Universidad a la que pertenece el usuario</td></tr>
+        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Estado de cuenta del usuario (Activo/Inactivo)</td></tr>
+        <tr><td>FirstName</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Nombre del usuario</td></tr>
+        <tr><td>LastName</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Apellido del usuario</td></tr>
+        <tr><td>Email</td><td>string</td><td class="no">No</td><td>MaxLength(100)</td><td>Correo electrónico principal</td></tr>
+        <tr><td>IsEmailVerified</td><td>bool</td><td class="no">No</td><td>-</td><td>Indica si el correo electrónico principal fue verificado</td></tr>
+        <tr><td>PasswordHash</td><td>string</td><td class="no">No</td><td>MaxLength(255)</td><td>Contraseña encriptada (BCrypt)</td></tr>
+        <tr><td>UniversityEmail</td><td>string?</td><td class="yes">Sí</td><td>-</td><td>Correo electrónico institucional</td></tr>
+        <tr><td>IsUniversityEmailVerified</td><td>bool</td><td class="no">No</td><td>-</td><td>Indica si el correo institucional fue verificado</td></tr>
+        <tr><td>IsDriver</td><td>bool</td><td class="no">No</td><td>-</td><td>Bandera que define si este usuario también es un conductor</td></tr>
+        <tr><td>PhoneNumber</td><td>string?</td><td class="yes">Sí</td><td>MaxLength(20)</td><td>Número de contacto del usuario</td></tr>
+        <tr><td>LastLoginAt</td><td>DateTime?</td><td class="yes">Sí</td><td>-</td><td>Fecha del último inicio de sesión</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="vehicle">Vehicle</h2>
+    <table>
+      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
+      <tbody>
+        <tr><td>DriverId</td><td>Guid</td><td class="no">No</td><td>FK - `Driver`</td><td>Conductor propietario o asignado al vehículo</td></tr>
+        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Indica si el vehículo está disponible</td></tr>
+        <tr><td>PlateNumber</td><td>string</td><td class="no">No</td><td>MaxLength(10)</td><td>Placa o patente del vehículo</td></tr>
+        <tr><td>Brand</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Marca del vehículo</td></tr>
+        <tr><td>Model</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Modelo del vehículo</td></tr>
+        <tr><td>Color</td><td>string</td><td class="no">No</td><td>MaxLength(20)</td><td>Color del vehículo</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="enums">Enums usados en modelos</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>RideStatus</h3>
+        <ul>
+          <li>0 = Unknown</li>
+          <li>1 = WaitingForPassengers</li>
+          <li>2 = SearchingDriver</li>
+          <li>3 = DriverAssigned</li>
+          <li>4 = InProgress</li>
+          <li>5 = Completed</li>
+          <li>6 = Cancelled</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>RidePassengerStatus</h3>
+        <ul>
+          <li>0 = Unknown</li>
+          <li>1 = Joined</li>
+          <li>2 = Cancelled</li>
+          <li>3 = Boarded</li>
+          <li>4 = DroppedOff</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      Actualizado: 31 de mayo de 2026. Generado desde clases de dominio en <strong>Models</strong> y enums en <strong>Enums</strong>.
+    </div>
+  </div>
+
+  <!-- Modal del Visor -->
+  <div class="modal" id="diagramModal">
+    <div class="modal-header">
+      <h3>Visor de Diagrama Completo</h3>
+      <button class="close-btn" onclick="closeDiagram()">&times;</button>
+    </div>
+    <div class="viewer-area" id="viewerArea">
+      <img src="diagram.png" id="diagramImg" alt="Diagrama Completo" />
+    </div>
+    <div class="controls">
+      <button onclick="zoom(0.25)">+ Zoom</button>
+      <button onclick="zoom(-0.25)">- Zoom</button>
+      <button onclick="resetZoom()">Restaurar</button>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById('diagramModal');
+    const img = document.getElementById('diagramImg');
+    const area = document.getElementById('viewerArea');
+    const thumb = document.querySelector('.diagram-thumb');
+    
+    let scale = 1;
+    let isDragging = false;
+    let startX, startY;
+    let translateX = 0, translateY = 0;
+
+    function openDiagram() {
+      modal.classList.add('show');
+      img.src = thumb.src; // Asegurar que use la misma fuente
+      resetZoom();
+    }
+
+    function closeDiagram() {
+      modal.classList.remove('show');
+    }
+
+    function updateTransform() {
+      img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+    }
+
+    function zoom(delta) {
+      scale += delta;
+      if (scale < 0.2) scale = 0.2;
+      if (scale > 5) scale = 5;
+      updateTransform();
+    }
+
+    function resetZoom() {
+      scale = 1;
+      translateX = 0;
+      translateY = 0;
+      updateTransform();
+    }
+
+    // Zoom con la rueda del ratón
+    area.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      zoom(delta);
+    });
+
+    // Lógica para arrastrar (Pan)
+    area.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.clientX - translateX;
+      startY = e.clientY - translateY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      translateX = e.clientX - startX;
+      translateY = e.clientY - startY;
+      updateTransform();
+    });
+
+    // Cerrar con tecla Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDiagram();
+    });
+  </script>
+</body>
+</html>

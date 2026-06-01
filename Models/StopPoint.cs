@@ -12,6 +12,7 @@ public class StopPoint : BaseEntity
     public double Latitude { get; set; }
     public double Longitude { get; set; }
     public int RadiusMeters { get; set; }
+    [MaxLength(255)]
     public string Address { get; set; } = string.Empty;
     public bool IsPickupPoint { get; set; }
     public bool IsDropoffPoint { get; set; }

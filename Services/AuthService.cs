@@ -6,6 +6,9 @@ using CarpoolApi.DTOs;
 using CarpoolApi.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace CarpoolApi.Services;
 
@@ -45,7 +48,11 @@ public class AuthService : IAuthService
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim("FirstName", user.FirstName),
+            new Claim("LastName", user.LastName),
+            new Claim("UniversityId", user.UniversityId?.ToString() ?? string.Empty),
+            new Claim("UniversityEmail", user.UniversityEmail ?? string.Empty)
         };
 
         if (user.IsDriver)
@@ -70,5 +77,84 @@ public class AuthService : IAuthService
             Token = tokenString,
             Expiration = tokenDescriptor.Expires.Value
         });
+    }
+
+    public async Task<Result<ResetPasswordResponseDto>> RequestPasswordResetAsync(string email, string? requestIp = null)
+    {
+        var user = await _context.Set<Models.User>().FirstOrDefaultAsync(u => u.Email == email);
+
+        // Always return success to avoid leaking which emails exist
+        if (user == null)
+            return Result<ResetPasswordResponseDto>.Ok(new ResetPasswordResponseDto { Url = string.Empty, Token = null });
+
+        // Generate a secure random token
+        var tokenBytes = new byte[32];
+        RandomNumberGenerator.Fill(tokenBytes);
+        var token = WebEncoders.Base64UrlEncode(tokenBytes);
+
+        // Hash the token before storing
+        using var sha = SHA256.Create();
+        var tokenHashBytes = sha.ComputeHash(Encoding.UTF8.GetBytes(token));
+        var tokenHash = Convert.ToHexString(tokenHashBytes);
+
+        var expiresAt = DateTime.UtcNow.AddHours(1);
+
+        var reset = new Models.PasswordResetToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            TokenHash = tokenHash,
+            ExpiresAt = expiresAt,
+            CreatedAt = DateTime.UtcNow,
+            RequestIp = requestIp
+        };
+
+        _context.PasswordResetTokens.Add(reset);
+        await _context.SaveChangesAsync();
+
+        // In production you'd send the token via email. For development, optionally return the token.
+        var env = _configuration["ASPNETCORE_ENVIRONMENT"] ?? "Production";
+        if (env.Equals("Development", StringComparison.OrdinalIgnoreCase))
+        {
+            var resetUrl = "https://yourfrontend.com/reset-password?token=" + token;
+            return Result<ResetPasswordResponseDto>.Ok(new ResetPasswordResponseDto { Url = resetUrl, Token = token });
+        }
+
+        return Result<ResetPasswordResponseDto>.Ok(new ResetPasswordResponseDto { Url = string.Empty, Token = null });
+    }
+
+    public async Task<Result<bool>> ResetPasswordAsync(string token, string newPassword)
+    {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(newPassword))
+            return Result<bool>.Fail("Token o contraseña inválidos.");
+
+        // Hash incoming token
+        using var sha = SHA256.Create();
+        var tokenHashBytes = sha.ComputeHash(Encoding.UTF8.GetBytes(token));
+        var tokenHash = Convert.ToHexString(tokenHashBytes);
+
+        var reset = await _context.PasswordResetTokens.Include(p => p.User)
+            .FirstOrDefaultAsync(p => p.TokenHash == tokenHash);
+
+        if (reset == null)
+            return Result<bool>.Fail("Token inválido o expirado.", StatusCodes.Status400BadRequest);
+
+        if (reset.UsedAt.HasValue)
+            return Result<bool>.Fail("El token ya fue usado.", StatusCodes.Status400BadRequest);
+
+        if (reset.ExpiresAt < DateTime.UtcNow)
+            return Result<bool>.Fail("El token ha expirado.", StatusCodes.Status400BadRequest);
+
+        var user = reset.User;
+        if (user == null)
+            return Result<bool>.Fail("Usuario no encontrado.", StatusCodes.Status400BadRequest);
+
+        // Update password
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        reset.UsedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        return Result<bool>.Ok(true);
     }
 }

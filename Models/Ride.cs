@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CarpoolApi.Models;
@@ -10,8 +11,9 @@ public class Ride : BaseEntity
     public Guid? DriverId { get; set; }
     public Guid? VehicleId { get; set; }
 
+    [MaxLength(20)]
     public string Direction { get; set; } = string.Empty; // "ToUniversity"" pr "FromUniversity"
-    
+
     public int MaxSeats { get; set; }
     public int CurrentSeats { get; set; }
 
@@ -31,7 +33,7 @@ public class Ride : BaseEntity
 
     [ForeignKey(nameof(VehicleId))]
     public Vehicle? Vehicle { get; set; }
-    
+
     [ForeignKey(nameof(UniversityId))]
     public University University { get; set; } = null!;
 

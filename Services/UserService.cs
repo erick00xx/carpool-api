@@ -15,9 +15,15 @@ public class UserService : IUserService
         _context = context;
     }
 
-    public async Task<PagedResult<IEnumerable<UserDto>>> GetUsersAsync(int pageNumber, int pageSize)
+    public async Task<PagedResult<IEnumerable<UserDto>>> GetUsersAsync(
+        int pageNumber, int pageSize, string? fullName = null, string? email = null)
     {
-        var query = _context.Set<User>().AsNoTracking();
+        var query = _context.Users
+            .AsNoTracking()
+            .Where(u => 
+                (string.IsNullOrEmpty(fullName) || u.FirstName.ToLower().Contains(fullName.ToLower()) || u.LastName.ToLower().Contains(fullName.ToLower())) &&
+                (string.IsNullOrEmpty(email) || u.Email.ToLower() == email.ToLower())
+            );
         var totalRecords = await query.CountAsync();
         
         var users = await query
@@ -33,7 +39,9 @@ public class UserService : IUserService
 
     public async Task<Result<UserDto>> GetUserByIdAsync(Guid id)
     {
-        var user = await _context.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == id);
         
         if (user == null)
             return Result<UserDto>.Fail("User not found");
@@ -41,11 +49,11 @@ public class UserService : IUserService
         return Result<UserDto>.Ok(MapToDto(user));
     }
 
-    public async Task<Result<UserDto>> CreateUserAsync(CreateUserDto dto)
+    public async Task<Result<bool>> CreateUserAsync(CreateUserDto dto)
     {
-        var existingUser = await _context.Set<User>().FirstOrDefaultAsync(u => u.Email == dto.Email);
+        var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
         if (existingUser != null)
-            return Result<UserDto>.Fail("Email is already registered");
+            return Result<bool>.Fail("Email is already registered");
 
         var user = new User
         {
@@ -58,17 +66,17 @@ public class UserService : IUserService
             IsActive = true
         };
 
-        _context.Set<User>().Add(user);
+        _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        return Result<UserDto>.Ok(MapToDto(user));
+        return Result<bool>.Ok(true);
     }
 
-    public async Task<Result<UserDto>> UpdateUserAsync(Guid id, UpdateUserDto dto)
+    public async Task<Result<bool>> UpdateUserAsync(Guid id, UpdateUserDto dto)
     {
-        var user = await _context.Set<User>().FirstOrDefaultAsync(u => u.Id == id);
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user == null)
-            return Result<UserDto>.Fail("User not found");
+            return Result<bool>.Fail("User not found");
 
         if (dto.FirstName != null) user.FirstName = dto.FirstName;
         if (dto.LastName != null) user.LastName = dto.LastName;
@@ -78,7 +86,7 @@ public class UserService : IUserService
         user.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        return Result<UserDto>.Ok(MapToDto(user));
+        return Result<bool>.Ok(true);
     }
 
     private static UserDto MapToDto(User user)
