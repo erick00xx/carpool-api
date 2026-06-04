@@ -1,7 +1,9 @@
 using CarpoolApi.Data;
 using CarpoolApi.DTOs;
+using CarpoolApi.Hubs;
 using CarpoolApi.Models;
 using CarpoolApi.Shared;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace CarpoolApi.Services;
@@ -9,9 +11,12 @@ namespace CarpoolApi.Services;
 public class RideSearchService : IRideSearchService
 {
     private readonly ApplicationDbContext _context;
-    public RideSearchService(ApplicationDbContext context)
+    private readonly IHubContext<RideHub> _hubContext;
+
+    public RideSearchService(ApplicationDbContext context, IHubContext<RideHub> hubContext)
     {
         _context = context;
+        _hubContext = hubContext;
     }
     public async Task<Result<RideSearchResponse>> SearchRidesAsync(RideSearchDto request, Guid userId, Guid universityId)
     {
@@ -83,6 +88,58 @@ public class RideSearchService : IRideSearchService
 
                     joinedRideId = candidate.Id;
                     Console.WriteLine($"Usuario {userId} se unió exitosamente al ride existente {joinedRideId} usando ExecuteUpdateAsync.");
+
+                    // --- Eventos SignalR ---
+                    // Leemos el estado actual del ride directo de DB para los eventos
+                    var rideSnapshot = await _context.Rides
+                        .AsNoTracking()
+                        .Where(r => r.Id == candidate.Id)
+                        .Select(r => new
+                        {
+                            r.CurrentSeats,
+                            r.MaxSeats,
+                            r.Status,
+                            r.OriginStopPointId,
+                            StopPointName = r.OriginStopPoint.Name,
+                            PassengerNames = r.RidePassengers.Select(rp => rp.User.FirstName).ToList()
+                        })
+                        .FirstOrDefaultAsync();
+
+                    if (rideSnapshot != null)
+                    {
+                        var rideGroup = RideHub.GetRideGroupName(candidate.Id);
+
+                        // Notificamos a todos en el grupo que hay un nuevo pasajero
+                        await _hubContext.Clients.Group(rideGroup).SendAsync("PassengerJoined", new PassengerJoinedEvent
+                        {
+                            RideId = candidate.Id,
+                            PassengerFirstName = rideSnapshot.PassengerNames.LastOrDefault() ?? string.Empty,
+                            CurrentSeats = rideSnapshot.CurrentSeats,
+                            MaxSeats = rideSnapshot.MaxSeats,
+                            AllPassengerNames = rideSnapshot.PassengerNames
+                        });
+
+                        // Si el ride se llenó, notificamos que está listo y también a los conductores
+                        if (rideSnapshot.Status == RideStatus.SearchingDriver)
+                        {
+                            await _hubContext.Clients.Group(rideGroup).SendAsync("RideReady", new RideReadyEvent
+                            {
+                                RideId = candidate.Id,
+                                PassengerCount = rideSnapshot.CurrentSeats,
+                                StopPointName = rideSnapshot.StopPointName
+                            });
+
+                            await _hubContext.Clients.Group("drivers").SendAsync("NewRideAvailable", new NewRideAvailableEvent
+                            {
+                                RideId = candidate.Id,
+                                OriginStopPointId = rideSnapshot.OriginStopPointId,
+                                OriginStopPointName = rideSnapshot.StopPointName,
+                                PassengerCount = rideSnapshot.CurrentSeats,
+                                CreatedAt = DateTime.UtcNow
+                            });
+                        }
+                    }
+                    // ----------------------
                     break;
                 }
                 catch (DbUpdateException ex)
@@ -237,13 +294,34 @@ public class RideSearchService : IRideSearchService
         {
             return Result<bool>.Fail("No eres un chofer registrado.");
         }
+        var activeVehicle = driver.Vehicles.FirstOrDefault(d => d.IsActive);
         ride.DriverId = driver.Id;
-        ride.VehicleId = driver.Vehicles.FirstOrDefault(d => d.IsActive)?.Id; // Asignamos el primer vehículo del chofer, se puede mejorar para que elija entre varios vehículos si tiene más de uno.
+        ride.VehicleId = activeVehicle?.Id; // Asignamos el primer vehículo activo del chofer
         ride.Status = RideStatus.DriverAssigned;
         ride.StatusChangedAt = DateTime.UtcNow;
         try
         {
             await _context.SaveChangesAsync();
+
+            // --- Evento SignalR: notificar al grupo del ride que tiene conductor ---
+            var driverUser = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId)
+                .Select(u => new { u.FirstName, u.LastName })
+                .FirstOrDefaultAsync();
+
+            await _hubContext.Clients.Group(RideHub.GetRideGroupName(rideId)).SendAsync("DriverAssigned", new DriverAssignedEvent
+            {
+                RideId = rideId,
+                DriverFirstName = driverUser?.FirstName ?? string.Empty,
+                DriverLastName = driverUser?.LastName ?? string.Empty,
+                VehicleBrand = activeVehicle?.Brand,
+                VehicleModel = activeVehicle?.Model,
+                VehiclePlate = activeVehicle?.PlateNumber,
+                VehicleColor = activeVehicle?.Color
+            });
+            // ---------------------------------------------------------------------
+
             return Result<bool>.Ok(true);
         }
         catch (DbUpdateException ex)
@@ -267,6 +345,15 @@ public class RideSearchService : IRideSearchService
         try
         {
             await _context.SaveChangesAsync();
+
+            // --- Evento SignalR: broadcast a todos los clientes conectados ---
+            await _hubContext.Clients.All.SendAsync("AllRidesReset", new AllRidesResetEvent
+            {
+                Message = "Todos los rides han sido marcados como completados (reset de pruebas).",
+                ResetAt = DateTime.UtcNow
+            });
+            // -----------------------------------------------------------------
+
             return Result<bool>.Ok(true);
         }
         catch (DbUpdateException ex)
