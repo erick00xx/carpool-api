@@ -22,7 +22,7 @@ public class UserService : IUserService
             .AsNoTracking()
             .Where(u => 
                 (string.IsNullOrEmpty(fullName) || u.FirstName.ToLower().Contains(fullName.ToLower()) || u.LastName.ToLower().Contains(fullName.ToLower())) &&
-                (string.IsNullOrEmpty(email) || u.Email.ToLower() == email.ToLower())
+                (string.IsNullOrEmpty(email) || u.Email.ToLower().Contains(email.ToLower()))
             );
         var totalRecords = await query.CountAsync();
         

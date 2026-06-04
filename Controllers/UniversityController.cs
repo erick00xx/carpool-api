@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CarpoolApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 [Authorize]
 public class UniversityController : ControllerBase
 {
@@ -17,7 +17,6 @@ public class UniversityController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize]
     public async Task<IActionResult> GetAllUniversities()
     {
         var result = await _universityService.GetAllUniversitiesAsync();

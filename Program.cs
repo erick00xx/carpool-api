@@ -41,6 +41,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Dependency Injection
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUniversityService, UniversityService>();
+builder.Services.AddScoped<IStopPointService, StopPointService>();
+// builder.Services.AddScoped<IRideService, RideService>();
+builder.Services.AddScoped<IRideSearchService, RideSearchService>();
 
 //Add CORS policy
 builder.Services.AddCors(options =>

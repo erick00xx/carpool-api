@@ -6,6 +6,8 @@ public class PagedResult<T> : Result<T>
         public int PageSize { get; }
         public int TotalPages { get; }
         public int TotalRecords { get; }
+        public bool HasNextPage => PageNumber < TotalPages;
+        public bool HasPreviousPage => PageNumber > 1;
 
         private PagedResult(bool isSuccess, T value, string error, int? statusCode, 
                           int pageNumber, int pageSize, int totalRecords)

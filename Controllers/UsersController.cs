@@ -8,12 +8,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace CarpoolApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
-public class UserController : ControllerBase
+[Route("api/v1/[controller]")]
+public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
 
-    public UserController(IUserService userService)
+    public UsersController(IUserService userService)
     {
         _userService = userService;
     }
@@ -36,7 +36,9 @@ public class UserController : ControllerBase
                 pageNumber = result.PageNumber,
                 pageSize = result.PageSize,
                 totalRecords = result.TotalRecords,
-                totalPages = result.TotalPages
+                totalPages = result.TotalPages,
+                hasNextPage = result.HasNextPage,
+                hasPreviousPage = result.HasPreviousPage
             }
         };
         return Ok(response);
@@ -74,6 +76,19 @@ public class UserController : ControllerBase
                 return NotFound(result.Error);
             return BadRequest(result.Error);
         }
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> GetCurrentUser()
+    {
+        var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
+        var result = await _userService.GetUserByIdAsync(userId);
+
+        if (!result.IsSuccess)
+            return NotFound(result.Error);
 
         return Ok(result.Value);
     }
