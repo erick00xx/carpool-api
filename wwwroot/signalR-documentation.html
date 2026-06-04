@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarpoolApi — SignalR Docs</title>
+  <style>
+    :root {
+      --bg: #080e1c;
+      --panel: #0e1729;
+      --panel2: #111e35;
+      --border: #1e2f50;
+      --accent: #4f8eff;
+      --accent2: #38c96a;
+      --warn: #f5a623;
+      --danger: #e74c3c;
+      --text: #dde6ff;
+      --muted: #7a8db5;
+      --code-bg: #060d1a;
+      --tag-ws: #2a1a52;
+      --tag-ws-text: #b86fff;
+      --tag-evt: #0e2a2a;
+      --tag-evt-text: #00d4aa;
+      --tag-post: #1a2e52;
+      --tag-post-text: #4f8eff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    /* ── layout ── */
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── sidebar ── */
+    .sidebar {
+      width: 250px; min-width: 250px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+      position: sticky; top: 0;
+      height: 100vh; overflow-y: auto;
+    }
+    .sidebar-logo { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .sidebar-logo h1 { font-size: 17px; color: var(--accent); font-weight: 700; }
+    .sidebar-logo span { font-size: 11px; color: var(--muted); }
+    .nav-section {
+      padding: 12px 20px 4px;
+      font-size: 10px; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted); font-weight: 600;
+    }
+    .sidebar nav a {
+      display: block; padding: 6px 20px;
+      color: var(--muted); text-decoration: none; font-size: 13px;
+      border-left: 3px solid transparent; transition: all .15s;
+    }
+    .sidebar nav a:hover { color: var(--text); background: var(--panel2); }
+
+    /* ── main ── */
+    .main { flex: 1; padding: 44px 52px; max-width: 900px; }
+
+    h2 {
+      font-size: 20px; font-weight: 700; color: var(--text);
+      margin: 52px 0 14px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    h2:first-child { margin-top: 0; }
+    h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin: 22px 0 8px; }
+    p { color: var(--muted); margin-bottom: 10px; font-size: 13.5px; }
+
+    /* ── badges ── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 4px;
+      font-size: 11px; font-weight: 700; letter-spacing: .4px;
+      font-family: 'Courier New', monospace;
+    }
+    .badge-invoke { background: var(--tag-ws); color: var(--tag-ws-text); }
+    .badge-event  { background: var(--tag-evt); color: var(--tag-evt-text); }
+    .badge-rest   { background: var(--tag-post); color: var(--tag-post-text); }
+
+    /* ── card base ── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-name {
+      font-family: 'Courier New', monospace;
+      font-size: 14px; font-weight: 700;
+    }
+    .invoke-name { color: var(--tag-ws-text); }
+    .event-name  { color: var(--tag-evt-text); }
+    .card-body { padding: 16px 18px; }
+
+    /* ── rest pill inside card ── */
+    .rest-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #0d1c35;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px; color: #8db8ff;
+      margin-bottom: 14px;
+    }
+    .rest-pill .method {
+      background: var(--tag-post); color: var(--tag-post-text);
+      padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700;
+    }
+
+    /* ── code ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 15px 16px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 12.5px; color: #a8c4ff;
+      margin: 10px 0;
+      line-height: 1.75;
+    }
+    code { font-family: 'Courier New', monospace; font-size: 12.5px; color: #a8c4ff; }
+    .hl-key     { color: #7fb3ff; }
+    .hl-str     { color: #80ffb8; }
+    .hl-num     { color: #ffb86c; }
+    .hl-bool    { color: #ff7b9c; }
+    .hl-comment { color: #3d5280; font-style: italic; }
+    .hl-fn      { color: #b86fff; }
+
+    /* ── info boxes ── */
+    .info {
+      border-radius: 8px; padding: 12px 15px;
+      margin: 12px 0; font-size: 13px;
+      border-left: 4px solid; line-height: 1.55;
+    }
+    .info.note    { background: #0c1f38; border-color: var(--accent); color: #9ab8f5; }
+    .info.warn    { background: #251a00; border-color: var(--warn);   color: #e0c070; }
+    .info.success { background: #0b2218; border-color: var(--accent2); color: #7dd4a8; }
+    .info strong  { display: block; margin-bottom: 3px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+
+    /* ── flow ── */
+    .flow { margin: 12px 0; }
+    .flow-step {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .flow-step:last-child { border-bottom: none; }
+    .step-num {
+      width: 26px; height: 26px; min-width: 26px;
+      background: var(--accent); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #fff;
+    }
+    .step-num.driver { background: #7a3fbf; }
+    .step-text { font-size: 13px; color: var(--text); }
+    .step-text span { color: var(--muted); display: block; font-size: 12px; margin-top: 2px; }
+
+    /* ── table ── */
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+    th { background: var(--panel2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 12px; border: 1px solid var(--border); font-size: 11px; letter-spacing: .5px; text-transform: uppercase; }
+    td { padding: 8px 12px; border: 1px solid var(--border); color: var(--text); vertical-align: top; }
+    td:first-child { font-family: 'Courier New', monospace; color: #7fb3ff; }
+    .type { color: var(--accent2); font-family: 'Courier New', monospace; font-size: 12px; }
+    .nullable { color: var(--muted); font-size: 11px; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--panel); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>🚗 CarpoolApi</h1>
+      <span>SignalR — Guía Frontend</span>
+    </div>
+    <nav>
+      <div class="nav-section">Conexión</div>
+      <a href="#conexion">Cómo conectar</a>
+      <a href="#token">Token JWT</a>
+      <a href="#grupos">Grupos</a>
+
+      <div class="nav-section">Métodos (cliente → servidor)</div>
+      <a href="#m-join-ride">JoinRideGroup</a>
+      <a href="#m-leave-ride">LeaveRideGroup</a>
+      <a href="#m-join-drivers">JoinDriversGroup</a>
+      <a href="#m-leave-drivers">LeaveDriversGroup</a>
+
+      <div class="nav-section">Eventos (servidor → cliente)</div>
+      <a href="#e-passenger-joined">PassengerJoined</a>
+      <a href="#e-ride-ready">RideReady</a>
+      <a href="#e-new-ride">NewRideAvailable</a>
+      <a href="#e-driver-assigned">DriverAssigned</a>
+      <a href="#e-reset">AllRidesReset</a>
+
+      <div class="nav-section">Flujos</div>
+      <a href="#flujo-pasajero">Pasajero</a>
+      <a href="#flujo-conductor">Conductor</a>
+      <a href="#reconexion">Reconexión</a>
+    </nav>
+  </aside>
+
+  <!-- main -->
+  <main class="main">
+
+    <!-- ═══ CONEXIÓN ═══ -->
+    <h2 id="conexion">Conexión al Hub</h2>
+    <p>El Hub de SignalR está disponible en la ruta <code>/hubs/ride</code>. Instalar la librería oficial:</p>
+    <pre>npm install @microsoft/signalr</pre>
+
+    <pre><span class="hl-comment">// Crear la conexión — hacerlo UNA VEZ al iniciar la app o al hacer login</span>
+import * as signalR from <span class="hl-str">"@microsoft/signalr"</span>;
+
+const connection = new signalR.HubConnectionBuilder()
+  .withUrl(<span class="hl-str">"/hubs/ride"</span>, {
+    accessTokenFactory: () => <span class="hl-fn">getToken</span>()  <span class="hl-comment">// función que devuelve el JWT</span>
+  })
+  .withAutomaticReconnect()
+  .build();
+
+<span class="hl-comment">// Registrar TODOS los listeners ANTES de start()</span>
+connection.on(<span class="hl-str">"PassengerJoined"</span>, onPassengerJoined);
+connection.on(<span class="hl-str">"RideReady"</span>, onRideReady);
+connection.on(<span class="hl-str">"NewRideAvailable"</span>, onNewRideAvailable);
+connection.on(<span class="hl-str">"DriverAssigned"</span>, onDriverAssigned);
+connection.on(<span class="hl-str">"AllRidesReset"</span>, onAllRidesReset);
+
+await connection.start();</pre>
+
+    <h2 id="token">Token JWT en SignalR</h2>
+    <p>Los WebSockets del navegador no pueden enviar headers personalizados. La librería oficial maneja esto automáticamente: toma el valor que retorna <code>accessTokenFactory</code> y lo envía como query string <code>?access_token=...</code> en la negociación WebSocket.</p>
+    <div class="info note">
+      <strong>No tienes que hacer nada extra</strong>
+      Solo pasa una función a <code>accessTokenFactory</code> que devuelva el JWT string. La librería se encarga del resto, ya sea en modo WebSocket o long-polling.
+    </div>
+
+    <h2 id="grupos">Grupos</h2>
+    <p>Todos los eventos están segmentados por grupos. Un cliente solo recibe eventos del grupo al que pertenece.</p>
+    <table>
+      <tr><th>Grupo</th><th>Quién se une</th><th>Qué recibe</th></tr>
+      <tr><td>ride:{rideId}</td><td>Pasajeros y conductor del ride</td><td>PassengerJoined, RideReady, DriverAssigned</td></tr>
+      <tr><td>drivers</td><td>Conductores disponibles</td><td>NewRideAvailable</td></tr>
+      <tr><td>(broadcast)</td><td>Todos los conectados</td><td>AllRidesReset</td></tr>
+    </table>
+
+
+    <!-- ═══ MÉTODOS ═══ -->
+    <h2>Métodos del Hub</h2>
+    <p>Estos son los métodos que el <strong>cliente llama</strong> al servidor vía <code>connection.invoke()</code>.</p>
+
+    <!-- JoinRideGroup -->
+    <div class="card" id="m-join-ride">
+      <div class="card-header">
+        <span class="badge badge-invoke">INVOKE</span>
+        <span class="card-name invoke-name">JoinRideGroup</span>
+      </div>
+      <div class="card-body">
+        <p>Une la conexión actual al grupo privado de un ride. A partir de este punto la conexión recibe <code>PassengerJoined</code>, <code>RideReady</code> y <code>DriverAssigned</code>.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/search &nbsp;·&nbsp; /api/v1/ridesearch/driver/join/{rideId}
+        </div>
+        <p>Llamar inmediatamente después de que cualquiera de esos dos endpoints devuelva un <code>rideId</code> exitoso.</p>
+
+        <h3>Signature</h3>
+        <pre>await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinRideGroup"</span>, rideId: <span class="hl-str">string</span>)</pre>
+
+        <h3>Parámetro</h3>
+        <table>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+          <tr><td>rideId</td><td class="type">string (uuid)</td><td>UUID del ride recibido del endpoint REST</td></tr>
+        </table>
+
+        <h3>Ejemplo</h3>
+        <pre><span class="hl-comment">// Después de POST /ridesearch/search</span>
+const data = await searchRide(lat, lng);
+await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinRideGroup"</span>, data.rideId);</pre>
+      </div>
+    </div>
+
+    <!-- LeaveRideGroup -->
+    <div class="card" id="m-leave-ride">
+      <div class="card-header">
+        <span class="badge badge-invoke">INVOKE</span>
+        <span class="card-name invoke-name">LeaveRideGroup</span>
+      </div>
+      <div class="card-body">
+        <p>Sale del grupo del ride. La conexión deja de recibir eventos de ese ride. Usar si el usuario cancela o la sesión termina.</p>
+        <h3>Signature</h3>
+        <pre>await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"LeaveRideGroup"</span>, rideId: <span class="hl-str">string</span>)</pre>
+      </div>
+    </div>
+
+    <!-- JoinDriversGroup -->
+    <div class="card" id="m-join-drivers">
+      <div class="card-header">
+        <span class="badge badge-invoke">INVOKE</span>
+        <span class="card-name invoke-name">JoinDriversGroup</span>
+      </div>
+      <div class="card-body">
+        <p>Une al conductor al grupo global de conductores disponibles. A partir de aquí recibe <code>NewRideAvailable</code> en tiempo real cada vez que un ride pase a estado <strong>SearchingDriver</strong>.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/driver/search
+        </div>
+        <p>Llamar antes o justo después de ese endpoint (que carga el estado inicial). SignalR se encarga de las actualizaciones en vivo después.</p>
+
+        <h3>Signature</h3>
+        <pre>await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinDriversGroup"</span>)</pre>
+
+        <h3>Ejemplo</h3>
+        <pre><span class="hl-comment">// Al entrar a la pantalla del conductor</span>
+await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinDriversGroup"</span>);
+const rides = await <span class="hl-fn">fetchNearbyRides</span>(lat, lng); <span class="hl-comment">// estado inicial</span>
+<span class="hl-comment">// Los siguientes llegan solos por NewRideAvailable</span></pre>
+      </div>
+    </div>
+
+    <!-- LeaveDriversGroup -->
+    <div class="card" id="m-leave-drivers">
+      <div class="card-header">
+        <span class="badge badge-invoke">INVOKE</span>
+        <span class="card-name invoke-name">LeaveDriversGroup</span>
+      </div>
+      <div class="card-body">
+        <p>Saca al conductor del grupo de disponibles. Llamar justo después de que el conductor acepte exitosamente un ride, para que deje de recibir nuevas notificaciones.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/driver/join/{rideId}
+        </div>
+        <p>Si ese endpoint retorna éxito, llamar a este método y luego a <code>JoinRideGroup</code> con el mismo <code>rideId</code>.</p>
+
+        <h3>Signature</h3>
+        <pre>await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"LeaveDriversGroup"</span>)</pre>
+
+        <h3>Ejemplo</h3>
+        <pre><span class="hl-comment">// Al aceptar un ride como conductor</span>
+const ok = await <span class="hl-fn">acceptRide</span>(rideId);
+if (ok) {
+  await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"LeaveDriversGroup"</span>);   <span class="hl-comment">// ya no estoy disponible</span>
+  await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinRideGroup"</span>, rideId); <span class="hl-comment">// sigo el ride que acepté</span>
+}</pre>
+      </div>
+    </div>
+
+
+    <!-- ═══ EVENTOS ═══ -->
+    <h2>Eventos del Servidor</h2>
+    <p>Estos son los eventos que el <strong>servidor emite</strong> hacia el cliente. Regístralos con <code>connection.on()</code> antes de llamar a <code>start()</code>.</p>
+
+    <!-- PassengerJoined -->
+    <div class="card" id="e-passenger-joined">
+      <div class="card-header">
+        <span class="badge badge-event">EVENTO</span>
+        <span class="card-name event-name">PassengerJoined</span>
+        <span style="color:var(--muted);font-size:12px;margin-left:auto">→ grupo <code>ride:{rideId}</code></span>
+      </div>
+      <div class="card-body">
+        <p>Un nuevo pasajero se unió al ride. Emitido a todos los que ya están en el grupo. Usar para actualizar el contador y la lista de nombres en pantalla.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/search &nbsp;— el endpoint que lo dispara
+        </div>
+
+        <h3>Payload</h3>
+        <table>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+          <tr><td>rideId</td><td class="type">string (uuid)</td><td>UUID del ride</td></tr>
+          <tr><td>passengerFirstName</td><td class="type">string</td><td>Nombre del pasajero que acaba de unirse</td></tr>
+          <tr><td>currentSeats</td><td class="type">number</td><td>Total de pasajeros en el ride ahora mismo</td></tr>
+          <tr><td>maxSeats</td><td class="type">number</td><td>Capacidad máxima del ride</td></tr>
+          <tr><td>allPassengerNames</td><td class="type">string[]</td><td>Nombres de todos los pasajeros actuales</td></tr>
+        </table>
+
+        <h3>Handler</h3>
+        <pre>connection.on(<span class="hl-str">"PassengerJoined"</span>, (data) => {
+  <span class="hl-comment">// data.rideId, data.passengerFirstName</span>
+  <span class="hl-comment">// data.currentSeats, data.maxSeats</span>
+  <span class="hl-comment">// data.allPassengerNames → ["María", "Pedro", "Juan"]</span>
+  <span class="hl-fn">updatePassengerUI</span>(data);
+});</pre>
+      </div>
+    </div>
+
+    <!-- RideReady -->
+    <div class="card" id="e-ride-ready">
+      <div class="card-header">
+        <span class="badge badge-event">EVENTO</span>
+        <span class="card-name event-name">RideReady</span>
+        <span style="color:var(--muted);font-size:12px;margin-left:auto">→ grupo <code>ride:{rideId}</code></span>
+      </div>
+      <div class="card-body">
+        <p>El ride alcanzó el máximo de pasajeros y pasó a estado <strong>SearchingDriver</strong>. Llega <em>en la misma acción</em> que el último <code>PassengerJoined</code>. Usar para mostrar la pantalla "Buscando conductor..." a todos los pasajeros.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/search &nbsp;— el último pasajero que completa el ride lo dispara
+        </div>
+
+        <h3>Payload</h3>
+        <table>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+          <tr><td>rideId</td><td class="type">string (uuid)</td><td>UUID del ride</td></tr>
+          <tr><td>passengerCount</td><td class="type">number</td><td>Total de pasajeros (= maxSeats)</td></tr>
+          <tr><td>stopPointName</td><td class="type">string</td><td>Nombre de la parada de origen</td></tr>
+        </table>
+
+        <h3>Handler</h3>
+        <pre>connection.on(<span class="hl-str">"RideReady"</span>, (data) => {
+  <span class="hl-comment">// data.rideId, data.passengerCount, data.stopPointName</span>
+  <span class="hl-fn">showSearchingDriverScreen</span>(data.stopPointName);
+});</pre>
+      </div>
+    </div>
+
+    <!-- NewRideAvailable -->
+    <div class="card" id="e-new-ride">
+      <div class="card-header">
+        <span class="badge badge-event">EVENTO</span>
+        <span class="card-name event-name">NewRideAvailable</span>
+        <span style="color:var(--muted);font-size:12px;margin-left:auto">→ grupo <code>drivers</code></span>
+      </div>
+      <div class="card-body">
+        <p>Un ride pasó a <strong>SearchingDriver</strong> y necesita conductor. Solo lo reciben los conectados al grupo <code>drivers</code>. Usar para añadir el ride a la lista del conductor sin recargar la página.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/search &nbsp;— lo dispara cuando el ride se llena
+        </div>
+
+        <div class="info note">
+          <strong>Tip</strong>
+          Este evento llega al mismo tiempo que <code>RideReady</code>. Son para audiencias distintas: <code>RideReady</code> va a los pasajeros del ride, <code>NewRideAvailable</code> va a los conductores disponibles.
+        </div>
+
+        <h3>Payload</h3>
+        <table>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+          <tr><td>rideId</td><td class="type">string (uuid)</td><td>Usar en POST /driver/join/{rideId} para aceptarlo</td></tr>
+          <tr><td>originStopPointId</td><td class="type">string (uuid)</td><td>UUID de la parada de origen</td></tr>
+          <tr><td>originStopPointName</td><td class="type">string</td><td>Nombre de la parada de origen</td></tr>
+          <tr><td>passengerCount</td><td class="type">number</td><td>Cantidad de pasajeros en el ride</td></tr>
+          <tr><td>createdAt</td><td class="type">string (ISO 8601)</td><td>Cuándo se creó el ride</td></tr>
+        </table>
+
+        <h3>Handler</h3>
+        <pre>connection.on(<span class="hl-str">"NewRideAvailable"</span>, (data) => {
+  <span class="hl-comment">// data.rideId → guardar para llamar a POST /driver/join/{rideId}</span>
+  <span class="hl-fn">addRideToList</span>(data);
+});</pre>
+      </div>
+    </div>
+
+    <!-- DriverAssigned -->
+    <div class="card" id="e-driver-assigned">
+      <div class="card-header">
+        <span class="badge badge-event">EVENTO</span>
+        <span class="card-name event-name">DriverAssigned</span>
+        <span style="color:var(--muted);font-size:12px;margin-left:auto">→ grupo <code>ride:{rideId}</code></span>
+      </div>
+      <div class="card-body">
+        <p>Un conductor aceptó el ride. Todos los pasajeros del grupo lo reciben con la información del conductor y su vehículo. Usar para mostrar la pantalla "Tu conductor está en camino".</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/driver/join/{rideId} &nbsp;— lo dispara cuando el conductor acepta
+        </div>
+
+        <h3>Payload</h3>
+        <table>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+          <tr><td>rideId</td><td class="type">string (uuid)</td><td>UUID del ride</td></tr>
+          <tr><td>driverFirstName</td><td class="type">string</td><td>Nombre del conductor</td></tr>
+          <tr><td>driverLastName</td><td class="type">string</td><td>Apellido del conductor</td></tr>
+          <tr><td>vehicleBrand</td><td class="type">string <span class="nullable">| null</span></td><td>Marca del vehículo</td></tr>
+          <tr><td>vehicleModel</td><td class="type">string <span class="nullable">| null</span></td><td>Modelo del vehículo</td></tr>
+          <tr><td>vehiclePlate</td><td class="type">string <span class="nullable">| null</span></td><td>Placa del vehículo</td></tr>
+          <tr><td>vehicleColor</td><td class="type">string <span class="nullable">| null</span></td><td>Color del vehículo</td></tr>
+        </table>
+
+        <div class="info warn">
+          <strong>Campos de vehículo pueden ser null</strong>
+          Si el conductor no tiene un vehículo activo registrado, todos los campos de vehículo llegarán como <code>null</code>. El frontend debe manejar este caso.
+        </div>
+
+        <h3>Handler</h3>
+        <pre>connection.on(<span class="hl-str">"DriverAssigned"</span>, (data) => {
+  <span class="hl-comment">// data.driverFirstName, data.driverLastName</span>
+  <span class="hl-comment">// data.vehicleBrand, data.vehicleModel, data.vehiclePlate, data.vehicleColor</span>
+  <span class="hl-fn">showDriverInfo</span>(data);
+});</pre>
+      </div>
+    </div>
+
+    <!-- AllRidesReset -->
+    <div class="card" id="e-reset">
+      <div class="card-header">
+        <span class="badge badge-event">EVENTO</span>
+        <span class="card-name event-name">AllRidesReset</span>
+        <span style="color:var(--muted);font-size:12px;margin-left:auto">→ todos los clientes</span>
+      </div>
+      <div class="card-body">
+        <p>Emitido a <strong>todos los clientes conectados</strong> cuando se usa el endpoint de reset de pruebas. La app debe volver al estado inicial: limpiar el <code>rideId</code> guardado, volver a la pantalla de búsqueda, etc.</p>
+
+        <div class="rest-pill">
+          <span class="method">POST</span>
+          /api/v1/ridesearch/ENDPOINT_PARA_PRUEBAS/marcar-todos-rides-completados
+        </div>
+
+        <h3>Payload</h3>
+        <table>
+          <tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr>
+          <tr><td>message</td><td class="type">string</td><td>Mensaje descriptivo del reset</td></tr>
+          <tr><td>resetAt</td><td class="type">string (ISO 8601)</td><td>Timestamp del reset</td></tr>
+        </table>
+
+        <h3>Handler</h3>
+        <pre>connection.on(<span class="hl-str">"AllRidesReset"</span>, (data) => {
+  <span class="hl-fn">clearCurrentRide</span>();
+  <span class="hl-fn">navigateToHome</span>();
+  <span class="hl-fn">showToast</span>(data.message);
+});</pre>
+      </div>
+    </div>
+
+
+    <!-- ═══ FLUJOS ═══ -->
+    <h2 id="flujo-pasajero">Flujo — Pasajero</h2>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          Iniciar conexión SignalR y registrar listeners
+          <span>Hacer esto al hacer login o al arrancar la app</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          POST /ridesearch/search → recibir <code>rideId</code>
+          <span>Enviar el GPS actual. El servidor busca o crea un ride</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <code>invoke("JoinRideGroup", rideId)</code>
+          <span>Suscribirse al grupo del ride para recibir eventos</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-text">
+          Escuchar <code>PassengerJoined</code>
+          <span>Actualizar lista de pasajeros y contador cada vez que alguien se une</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-text">
+          Escuchar <code>RideReady</code>
+          <span>El ride está lleno. Mostrar pantalla "Buscando conductor..."</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <div class="step-text">
+          Escuchar <code>DriverAssigned</code>
+          <span>Mostrar nombre y datos del vehículo. El viaje está por comenzar</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="flujo-conductor">Flujo — Conductor</h2>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="step-num driver">1</div>
+        <div class="step-text">
+          Iniciar conexión SignalR y registrar listeners
+          <span>Registrar <code>NewRideAvailable</code> y <code>AllRidesReset</code></span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num driver">2</div>
+        <div class="step-text">
+          <code>invoke("JoinDriversGroup")</code>
+          <span>Suscribirse para recibir nuevos rides en tiempo real</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num driver">3</div>
+        <div class="step-text">
+          POST /ridesearch/driver/search → cargar lista inicial
+          <span>Rides que ya están en SearchingDriver antes de conectarse</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num driver">4</div>
+        <div class="step-text">
+          Escuchar <code>NewRideAvailable</code>
+          <span>Añadir rides nuevos a la lista sin recargar</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num driver">5</div>
+        <div class="step-text">
+          POST /ridesearch/driver/join/{rideId} → aceptar ride
+          <span>Si retorna OK, continuar al paso 6</span>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="step-num driver">6</div>
+        <div class="step-text">
+          <code>invoke("LeaveDriversGroup")</code> → <code>invoke("JoinRideGroup", rideId)</code>
+          <span>Salir de disponibles y unirse al grupo del ride aceptado</span>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="reconexion">Reconexión automática</h2>
+    <p>La librería reconecta automáticamente con <code>.withAutomaticReconnect()</code>, pero <strong>los grupos se pierden al reconectar</strong>. Hay que volver a unirse.</p>
+    <pre>connection.onreconnected(async () => {
+  const rideId = <span class="hl-fn">getCurrentRideId</span>(); <span class="hl-comment">// guardado en el estado de la app</span>
+  if (rideId) {
+    await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinRideGroup"</span>, rideId);
+  }
+
+  <span class="hl-comment">// Si es conductor disponible:</span>
+  if (<span class="hl-fn">isDriverAvailable</span>()) {
+    await connection.<span class="hl-fn">invoke</span>(<span class="hl-str">"JoinDriversGroup"</span>);
+  }
+});</pre>
+    <div class="info warn">
+      <strong>Importante</strong>
+      Siempre guardar el <code>rideId</code> activo en el estado de la app (no solo en memoria local de un componente) para poder re-suscribirse correctamente si la conexión cae.
+    </div>
+
+    <br><br>
+  </main>
+</div>
+</body>
+</html>

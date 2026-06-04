@@ -1,0 +1,84 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+
+namespace CarpoolApi.Hubs;
+
+/// <summary>
+/// Hub central de SignalR para el sistema de carpool.
+/// 
+/// GRUPOS:
+///   "ride:{rideId}"  → Todos los miembros de un ride (pasajeros + conductor)
+///   "drivers"        → Conductores disponibles buscando rides
+///
+/// FLUJO ESPERADO DEL CLIENTE:
+///   1. Pasajero llama al endpoint REST /api/v1/ridesearch/search
+///   2. Con el rideId de la respuesta, llama a InvokeAsync("JoinRideGroup", rideId)
+///   3. El conductor llama a InvokeAsync("JoinDriversGroup")
+///   4. Al aceptar un ride, el conductor llama a JoinRideGroup con ese rideId
+/// </summary>
+[Authorize]
+public class RideHub : Hub
+{
+    private const string DriversGroup = "drivers";
+
+    /// <summary>
+    /// El pasajero se une al grupo de su ride para recibir eventos en tiempo real.
+    /// Debe llamarse después de que el REST endpoint devuelva el rideId.
+    /// </summary>
+    public async Task JoinRideGroup(Guid rideId)
+    {
+        var groupName = GetRideGroupName(rideId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
+
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Usuario {userId} se unió al grupo {groupName}.");
+    }
+
+    /// <summary>
+    /// El conductor se une al grupo global de conductores para recibir notificaciones
+    /// de nuevos rides disponibles (rides en estado SearchingDriver).
+    /// </summary>
+    public async Task JoinDriversGroup()
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, DriversGroup);
+
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Conductor {userId} se unió al grupo '{DriversGroup}'.");
+    }
+
+    /// <summary>
+    /// El conductor sale del grupo global cuando acepta un ride y ya no está disponible.
+    /// </summary>
+    public async Task LeaveDriversGroup()
+    {
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, DriversGroup);
+
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Conductor {userId} salió del grupo '{DriversGroup}'.");
+    }
+
+    /// <summary>
+    /// El usuario sale del grupo de su ride (por ejemplo, al cancelar).
+    /// </summary>
+    public async Task LeaveRideGroup(Guid rideId)
+    {
+        var groupName = GetRideGroupName(rideId);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, groupName);
+
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Usuario {userId} salió del grupo {groupName}.");
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Conexión cerrada para usuario {userId}. Causa: {exception?.Message ?? "cierre normal"}");
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    /// <summary>
+    /// Nombre de grupo estándar para un ride. Centralizado aquí para consistencia.
+    /// </summary>
+    public static string GetRideGroupName(Guid rideId) => $"ride:{rideId}";
+}

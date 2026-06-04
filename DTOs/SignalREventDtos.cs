@@ -1,0 +1,62 @@
+using CarpoolApi.Models;
+
+namespace CarpoolApi.DTOs;
+
+/// <summary>
+/// Emitido a todos los miembros del grupo del ride cuando un pasajero se une.
+/// </summary>
+public class PassengerJoinedEvent
+{
+    public Guid RideId { get; set; }
+    public string PassengerFirstName { get; set; } = string.Empty;
+    public int CurrentSeats { get; set; }
+    public int MaxSeats { get; set; }
+    /// <summary>Nombres de todos los pasajeros actuales del ride.</summary>
+    public List<string> AllPassengerNames { get; set; } = [];
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando alcanza MaxSeats y pasa a SearchingDriver.
+/// </summary>
+public class RideReadyEvent
+{
+    public Guid RideId { get; set; }
+    public int PassengerCount { get; set; }
+    public string StopPointName { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Emitido al grupo global "drivers" cuando un ride nuevo pasa a SearchingDriver.
+/// Los conductores disponibles lo recibirán y podrán decidir si aceptarlo.
+/// </summary>
+public class NewRideAvailableEvent
+{
+    public Guid RideId { get; set; }
+    public string OriginStopPointName { get; set; } = string.Empty;
+    public Guid OriginStopPointId { get; set; }
+    public int PassengerCount { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando el conductor acepta y se le asigna.
+/// </summary>
+public class DriverAssignedEvent
+{
+    public Guid RideId { get; set; }
+    public string DriverFirstName { get; set; } = string.Empty;
+    public string DriverLastName { get; set; } = string.Empty;
+    public string? VehicleBrand { get; set; }
+    public string? VehicleModel { get; set; }
+    public string? VehiclePlate { get; set; }
+    public string? VehicleColor { get; set; }
+}
+
+/// <summary>
+/// Emitido a todos los clientes conectados cuando se usa el endpoint de reset de pruebas.
+/// </summary>
+public class AllRidesResetEvent
+{
+    public string Message { get; set; } = "Todos los rides han sido reseteados.";
+    public DateTime ResetAt { get; set; } = DateTime.UtcNow;
+}

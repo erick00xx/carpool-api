@@ -2,6 +2,7 @@ using CarpoolApi.DTOs;
 using CarpoolApi.Services;
 using CarpoolApi.Shared;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace CarpoolApi.Controllers;
 
@@ -30,6 +31,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("forgot-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [SwaggerOperation(Summary = "Envia un correo con el token para resetear la contraseña, por ahora lo envio en la respuesta de este endpoint")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
@@ -48,6 +50,7 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [SwaggerOperation(Summary = "Resetea la contraseña usando el token generado en el endpoint de forgot-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
     {
         var result = await _authService.ResetPasswordAsync(dto.Token, dto.Password);

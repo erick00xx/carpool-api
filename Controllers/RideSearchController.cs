@@ -3,6 +3,7 @@ using CarpoolApi.DTOs;
 using CarpoolApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace CarpoolApi.Controllers;
 
@@ -17,8 +18,9 @@ public class RideSearchController : ControllerBase
         _rideSearchService = rideSearchService;
     }
 
-    [HttpPost("search")]
+    [HttpPost("passenger/search")]
     [Authorize]
+    [SwaggerOperation(Summary = "Solo pasajeros: Busca rides disponibles si estás dentro del rango de algun stop point. (Solo rides qye hayan sido creadas 10 minutos antes o menos)")]
     public async Task<IActionResult> SearchRides([FromBody] RideSearchDto request)
     {
         var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
@@ -42,6 +44,7 @@ public class RideSearchController : ControllerBase
 
     [HttpPost("driver/search")]
     [Authorize]
+    [SwaggerOperation(Summary = "Solo choferes: Busca rides en busca de choferes, (+500 metros de tolerancia). Usar este endpoint para pruebas, se debe usar el hub de SignalR para que el chofer se una al grupo de drivers.")]
     public async Task<IActionResult> GetRidesNearby([FromBody] RideSearchDto request)
     {
         var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
@@ -59,6 +62,7 @@ public class RideSearchController : ControllerBase
 
     [HttpPost("driver/join/{rideId}")]
     [Authorize]
+    [SwaggerOperation(Summary = "Solo choferes: Unirse a una ride como chofer de la lista disponible que le salga de rides.")]
     public async Task<IActionResult> JoinRideAsDriver(Guid rideId)
     {
         var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
@@ -75,6 +79,7 @@ public class RideSearchController : ControllerBase
     }
 
     [HttpPost("ENDPOINT_PARA_PRUEBAS/marcar-todos-rides-completados")]
+    [SwaggerOperation(Summary = "Endpoint para pruebas: Marca todos los rides como completados. para poder volver a emparejar. ")]
     public async Task<IActionResult> CompleteAllRides()
     {
         var result = await _rideSearchService.CompleteAllRidesAsync();

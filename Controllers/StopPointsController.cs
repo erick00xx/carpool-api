@@ -3,6 +3,7 @@ using CarpoolApi.DTOs;
 using CarpoolApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace CarpoolApi.Controllers;
 
@@ -19,6 +20,7 @@ public class StopPointsController : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [SwaggerOperation(Summary = "Crea una parada, se usa las coordenadas y el raadio para determinar la disponibilidad de busqueda de los usuarios.")]
     public async Task<IActionResult> CreateStopPoint([FromBody] StopPointCreateDto dto)
     {
         var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);

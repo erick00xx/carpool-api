@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using CarpoolApi.Data;
+using CarpoolApi.Hubs;
 using CarpoolApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -10,8 +11,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSignalR();
 builder.Services.AddSwaggerGen(c =>
 {
+    c.EnableAnnotations(); // Habilitar documentacion de swagger xd
+
     // Configure Swagger to use JWT authorization
     var securityScheme = new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
@@ -47,13 +51,17 @@ builder.Services.AddScoped<IRideService, RideService>();
 builder.Services.AddScoped<IRideSearchService, RideSearchService>();
 
 //Add CORS policy
+// NOTA: SignalR con WebSockets require que el origen sea explícito si usas AllowCredentials.
+// Para desarrollo local es cómodo permitir todo, en producción especifica los orígenes del frontend.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        policy
+            .SetIsOriginAllowed(_ => true) // Permite cualquier origen (equivalente a AllowAnyOrigin pero compatible con AllowCredentials)
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+            // .AllowCredentials(); // Requerido por SignalR
     });
 });
 
@@ -77,6 +85,22 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = builder.Configuration["Jwt:Audience"],
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero
+    };
+
+    // SignalR no puede enviar el header Authorization en WebSockets desde el navegador,
+    // por lo que lee el token desde el query string: ?access_token=...
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
     };
 });
 
@@ -127,5 +151,6 @@ app.UseAuthorization();
 app.UseStaticFiles();
 
 app.MapControllers();
+app.MapHub<RideHub>("/hubs/ride");
 
 app.Run();

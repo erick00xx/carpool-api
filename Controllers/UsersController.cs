@@ -4,6 +4,7 @@ using CarpoolApi.Services;
 using CarpoolApi.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace CarpoolApi.Controllers;
 
@@ -82,6 +83,7 @@ public class UsersController : ControllerBase
 
     [HttpGet("me")]
     [Authorize]
+    [SwaggerOperation(Summary = "me dice quien soy yo xd")]
     public async Task<IActionResult> GetCurrentUser()
     {
         var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
