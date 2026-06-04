@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CarpoolApi.Controllers;
 
 [ApiController]
-[Route("v1/api/[controller]")]
+[Route("api/v1/[controller]")]
 public class RideSearchController : ControllerBase
 {
     private readonly IRideSearchService _rideSearchService;
