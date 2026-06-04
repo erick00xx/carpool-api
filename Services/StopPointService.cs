@@ -72,6 +72,26 @@ public class StopPointService : IStopPointService
         return Result<IEnumerable<StopPointsDto>>.Ok(stopPointsDtos);
     }
 
+    public async Task<Result<StopPointsDto?>> GetStopPointByIdAsync(Guid id)
+    {
+        var stopPoint = await _context.StopPoints.FindAsync(id);
+        if (stopPoint == null)
+            return Result<StopPointsDto?>.Fail("Stop point no encontrado.");
+
+        var stopPointDto = new StopPointsDto
+        {
+            Id = stopPoint.Id,
+            UniversityId = stopPoint.UniversityId,
+            Name = stopPoint.Name,
+            Latitude = stopPoint.Latitude,
+            Longitude = stopPoint.Longitude,
+            RadiusMeters = stopPoint.RadiusMeters,
+            Address = stopPoint.Address,
+            IsActive = stopPoint.IsActive
+        };
+
+        return Result<StopPointsDto?>.Ok(stopPointDto);
+    }
 
     public async Task<Result<bool>> UpdateStopPointAsync(Guid id, StopPointUpdateDto dto)
     {

@@ -17,4 +17,13 @@ public class ApplicationDbContext : DbContext
     public DbSet<Ride> Rides { get; set; }
     public DbSet<RidePassenger> RidePassengers { get; set; }
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<RidePassenger>()
+            .HasIndex(rp => new { rp.UserId, rp.RideId })
+            .IsUnique();
+    }
 }

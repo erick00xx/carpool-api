@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CarpoolApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("v1/api/[controller]")]
 public class StopPointsController : ControllerBase
 {
     private readonly IStopPointService _stopPointService;
@@ -61,6 +61,17 @@ public class StopPointsController : ControllerBase
     public async Task<IActionResult> GetAllStopPoints()
     {
         var result = await _stopPointService.GetAllStopPointsAsync();
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{id}")]
+    [Authorize]
+    public async Task<IActionResult> GetStopPointById(Guid id)
+    {
+        var result = await _stopPointService.GetStopPointByIdAsync(id);
         if (!result.IsSuccess)
             return BadRequest(result.Error);
 

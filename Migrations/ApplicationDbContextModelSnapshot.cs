@@ -198,7 +198,8 @@ namespace CarpoolApi.Migrations
 
                     b.HasIndex("RideId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "RideId")
+                        .IsUnique();
 
                     b.ToTable("RidePassengers");
                 });
