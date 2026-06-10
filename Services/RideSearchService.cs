@@ -163,7 +163,7 @@ public class RideSearchService : IRideSearchService
                 Direction = "ToUniversity", // HARDCODED
                 OriginStopPointId = nearestStopPoint.StopPoint.Id,
                 CurrentSeats = 1,
-                MaxSeats = 2, // HARDCODED
+                MaxSeats = 3, // HARDCODED
                 Status = RideStatus.WaitingForPassengers,
                 CreatedAt = DateTime.UtcNow,
                 StatusChangedAt = DateTime.UtcNow
