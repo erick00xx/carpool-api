@@ -7,9 +7,10 @@ public interface IRideSearchService
 {
     Task<Result<RideSearchResponse>> SearchRidesAsync(RideSearchDto request, Guid userId, Guid universityId);
     Task<Result<List<RidesNearbyResponse>>> GetRidesNearbyAsync(RideSearchDto request, Guid userId);
-    // Task<Result<bool>> LeaveRideAsync(Guid userId);
+    Task<Result<bool>> LeaveRideAsync(Guid userId);
     // Funcion para el chofer, donde podrá elegir a que ride unirse y se le asignará a esa ride.
     Task<Result<bool>> JoinRideAsDriverAsync(Guid rideId, Guid userId);
+
 
     //FUncion para pruebas, setea a todos los rides como completados.
     Task<Result<bool>> CompleteAllRidesAsync();

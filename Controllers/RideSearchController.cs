@@ -78,6 +78,24 @@ public class RideSearchController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("leave")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Permite a un pasajero o a un chofer abandonar el ride activo en el que se encuentre.")]
+    public async Task<IActionResult> LeaveRide()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.LeaveRideAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
     [HttpPost("ENDPOINT_PARA_PRUEBAS/marcar-todos-rides-completados")]
     [SwaggerOperation(Summary = "Endpoint para pruebas: Marca todos los rides como completados. para poder volver a emparejar. ")]
     public async Task<IActionResult> CompleteAllRides()

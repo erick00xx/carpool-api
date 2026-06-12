@@ -60,3 +60,49 @@ public class AllRidesResetEvent
     public string Message { get; set; } = "Todos los rides han sido reseteados.";
     public DateTime ResetAt { get; set; } = DateTime.UtcNow;
 }
+
+/// <summary>
+/// Emitido al grupo del ride cuando un pasajero decide abandonar.
+/// </summary>
+public class PassengerLeftEvent
+{
+    public Guid RideId { get; set; }
+    public Guid PassengerUserId { get; set; }
+    public string PassengerFirstName { get; set; } = string.Empty;
+    public int CurrentSeats { get; set; }
+    public int MaxSeats { get; set; }
+    /// <summary>Nombres de todos los pasajeros restantes.</summary>
+    public List<string> AllPassengerNames { get; set; } = [];
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando el conductor decide abandonar (vuelve a SearchingDriver).
+/// </summary>
+public class DriverLeftEvent
+{
+    public Guid RideId { get; set; }
+    public string Message { get; set; } = "El conductor ha abandonado el ride.";
+    public int CurrentSeats { get; set; }
+    public int MaxSeats { get; set; }
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando este se cancela porque ya no quedan pasajeros.
+/// </summary>
+public class RideCancelledEvent
+{
+    public Guid RideId { get; set; }
+    public string Reason { get; set; } = "El ride fue cancelado.";
+    public DateTime CancelledAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido al grupo "drivers" cuando un ride que estaba en SearchingDriver ya no está disponible
+/// (debido a que un pasajero abandonó y el ride volvió a WaitingForPassengers o se canceló).
+/// </summary>
+public class RideNoLongerAvailableEvent
+{
+    public Guid RideId { get; set; }
+    public string Reason { get; set; } = "El ride ya no está disponible.";
+}
+

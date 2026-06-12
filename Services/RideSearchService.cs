@@ -68,8 +68,11 @@ public class RideSearchService : IRideSearchService
                     && r.Status == RideStatus.WaitingForPassengers)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(r => r.CurrentSeats, r => r.CurrentSeats + 1)
-                    .SetProperty(r => r.Status, r => r.CurrentSeats + 1 == r.MaxSeats ? RideStatus.SearchingDriver : r.Status)
-                    .SetProperty(r => r.StatusChangedAt, DateTime.UtcNow));
+                    .SetProperty(r => r.Status, r => r.CurrentSeats + 1 == r.MaxSeats && r.DriverId == null ? RideStatus.SearchingDriver 
+                    : r.CurrentSeats + 1 == r.MaxSeats && r.DriverId != null ? RideStatus.DriverAssigned : r.Status)
+                    .SetProperty(r => r.StatusChangedAt, DateTime.UtcNow)
+                    .SetProperty(r => r.UpdatedAt, DateTime.UtcNow)
+                    );
 
             if (rowsAffected > 0)
             {
@@ -299,6 +302,7 @@ public class RideSearchService : IRideSearchService
         ride.VehicleId = activeVehicle?.Id; // Asignamos el primer vehículo activo del chofer
         ride.Status = RideStatus.DriverAssigned;
         ride.StatusChangedAt = DateTime.UtcNow;
+        ride.UpdatedAt = DateTime.UtcNow;
         try
         {
             await _context.SaveChangesAsync();
@@ -361,5 +365,178 @@ public class RideSearchService : IRideSearchService
             Console.WriteLine($"Error al completar los rides: {ex.Message}");
             return Result<bool>.Fail("Ocurrió un error al completar los rides. Por favor, intenta de nuevo.");
         }
+    }
+
+    public async Task<Result<bool>> LeaveRideAsync(Guid userId)
+    {
+        // 1. Verificar si es conductor en un ride activo (DriverAssigned)
+        var driver = await _context.Drivers.FirstOrDefaultAsync(d => d.UserId == userId);
+        if (driver != null)
+        {
+            var activeRideAsDriver = await _context.Rides
+                .FirstOrDefaultAsync(r => r.DriverId == driver.Id && r.Status == RideStatus.DriverAssigned);
+
+            if (activeRideAsDriver != null)
+            {
+                var rideId = activeRideAsDriver.Id;
+
+                // Modificamos el ride atómicamente para devolverlo a SearchingDriver y limpiar los datos del conductor
+                var rowsAffected = await _context.Rides
+                    .Where(r => r.Id == rideId && r.Status == RideStatus.DriverAssigned)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(r => r.DriverId, (Guid?)null)
+                        .SetProperty(r => r.VehicleId, (Guid?)null)
+                        .SetProperty(r => r.Status, RideStatus.SearchingDriver)
+                        .SetProperty(r => r.StatusChangedAt, DateTime.UtcNow)
+                        .SetProperty(r => r.UpdatedAt, DateTime.UtcNow));
+
+                if (rowsAffected > 0)
+                {
+                    Console.WriteLine($"[LeaveRide] Conductor {userId} abandonó el ride {rideId} exitosamente.");
+
+                    var rideSnapshot = await _context.Rides
+                        .AsNoTracking()
+                        .Where(r => r.Id == rideId)
+                        .Select(r => new
+                        {
+                            r.CurrentSeats,
+                            r.MaxSeats,
+                            r.OriginStopPointId,
+                            StopPointName = r.OriginStopPoint.Name
+                        })
+                        .FirstOrDefaultAsync();
+
+                    var rideGroup = RideHub.GetRideGroupName(rideId);
+
+                    await _hubContext.Clients.Group(rideGroup).SendAsync("DriverLeft", new DriverLeftEvent
+                    {
+                        RideId = rideId,
+                        Message = "El conductor asignado ha cancelado/abandonado el viaje. Buscando un nuevo conductor...",
+                        CurrentSeats = rideSnapshot?.CurrentSeats ?? 0,
+                        MaxSeats = rideSnapshot?.MaxSeats ?? 0
+                    });
+
+                    if (rideSnapshot != null)
+                    {
+                        await _hubContext.Clients.Group("drivers").SendAsync("NewRideAvailable", new NewRideAvailableEvent
+                        {
+                            RideId = rideId,
+                            OriginStopPointId = rideSnapshot.OriginStopPointId,
+                            OriginStopPointName = rideSnapshot.StopPointName,
+                            PassengerCount = rideSnapshot.CurrentSeats,
+                            CreatedAt = DateTime.UtcNow
+                        });
+                    }
+
+                    return Result<bool>.Ok(true);
+                }
+            }
+        }
+
+        // 2. Verificar si es pasajero en un ride activo
+        var activePassenger = await _context.RidePassengers
+            .Include(rp => rp.Ride)
+            .FirstOrDefaultAsync(rp => rp.UserId == userId 
+                && (rp.Ride.Status == RideStatus.WaitingForPassengers 
+                    || rp.Ride.Status == RideStatus.SearchingDriver 
+                    || rp.Ride.Status == RideStatus.DriverAssigned)
+                && rp.Status == RidePassengerStatus.Joined);
+
+        if (activePassenger == null)
+        {
+            return Result<bool>.Fail("No estás en ningún ride activo del cual puedas salir.");
+        }
+
+        var targetRideId = activePassenger.RideId;
+        var initialStatus = activePassenger.Ride.Status;
+
+        var passengerUser = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.FirstName)
+            .FirstOrDefaultAsync();
+
+        _context.RidePassengers.Remove(activePassenger);
+        await _context.SaveChangesAsync();
+
+        var updateRowsAffected = await _context.Rides
+            .Where(r => r.Id == targetRideId && r.CurrentSeats > 0)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(r => r.CurrentSeats, r => r.CurrentSeats - 1)
+                .SetProperty(r => r.Status, r => 
+                    r.CurrentSeats - 1 == 0 
+                        ? RideStatus.Cancelled 
+                        : (r.Status == RideStatus.SearchingDriver || r.Status == RideStatus.DriverAssigned ? RideStatus.WaitingForPassengers : r.Status)
+                )
+                .SetProperty(r => r.StatusChangedAt, DateTime.UtcNow)
+                .SetProperty(r => r.UpdatedAt, DateTime.UtcNow));
+
+        if (updateRowsAffected > 0)
+        {
+            Console.WriteLine($"[LeaveRide] Pasajero {userId} abandonó el ride {targetRideId} exitosamente.");
+
+            var updatedRideSnapshot = await _context.Rides
+                .AsNoTracking()
+                .Where(r => r.Id == targetRideId)
+                .Select(r => new
+                {
+                    r.CurrentSeats,
+                    r.MaxSeats,
+                    r.Status,
+                    PassengerNames = r.RidePassengers
+                        .Where(rp => rp.Status == RidePassengerStatus.Joined)
+                        .Select(rp => rp.User.FirstName).ToList()
+                })
+                .FirstOrDefaultAsync();
+
+            var rideGroup = RideHub.GetRideGroupName(targetRideId);
+
+            if (updatedRideSnapshot != null)
+            {
+                if (updatedRideSnapshot.Status == RideStatus.Cancelled)
+                {
+                    await _hubContext.Clients.Group(rideGroup).SendAsync("RideCancelled", new RideCancelledEvent
+                    {
+                        RideId = targetRideId,
+                        Reason = "El viaje fue cancelado porque no quedan pasajeros.",
+                        CancelledAt = DateTime.UtcNow
+                    });
+
+                    if (initialStatus == RideStatus.SearchingDriver)
+                    {
+                        await _hubContext.Clients.Group("drivers").SendAsync("RideNoLongerAvailable", new RideNoLongerAvailableEvent
+                        {
+                            RideId = targetRideId,
+                            Reason = "El ride fue cancelado."
+                        });
+                    }
+                }
+                else
+                {
+                    await _hubContext.Clients.Group(rideGroup).SendAsync("PassengerLeft", new PassengerLeftEvent
+                    {
+                        RideId = targetRideId,
+                        PassengerUserId = userId,
+                        PassengerFirstName = passengerUser ?? "Pasajero",
+                        CurrentSeats = updatedRideSnapshot.CurrentSeats,
+                        MaxSeats = updatedRideSnapshot.MaxSeats,
+                        AllPassengerNames = updatedRideSnapshot.PassengerNames
+                    });
+
+                    if (initialStatus == RideStatus.SearchingDriver && updatedRideSnapshot.Status == RideStatus.WaitingForPassengers)
+                    {
+                        await _hubContext.Clients.Group("drivers").SendAsync("RideNoLongerAvailable", new RideNoLongerAvailableEvent
+                        {
+                            RideId = targetRideId,
+                            Reason = "El ride volvió a fase de espera de pasajeros."
+                        });
+                    }
+                }
+            }
+
+            return Result<bool>.Ok(true);
+        }
+
+        return Result<bool>.Fail("Ocurrió un error al intentar actualizar el estado del viaje.");
     }
 }
