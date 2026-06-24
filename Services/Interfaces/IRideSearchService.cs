@@ -12,7 +12,11 @@ public interface IRideSearchService
     Task<Result<bool>> JoinRideAsDriverAsync(Guid rideId, Guid userId);
 
 
-    //FUncion para pruebas, setea a todos los rides como completados.
+    //Funcion para pruebas, setea a todos los rides como completados.
     Task<Result<bool>> CompleteAllRidesAsync();
 
-}
+    Task<Result<bool>> DriverArrivedAsync(Guid userId);
+    Task<Result<bool>> ConfirmPassengerBoardingAsync(Guid userId);
+    Task<Result<bool>> StartTripAsync(Guid userId);
+    Task<Result<bool>> CompleteTripAsync(Guid userId);
+}

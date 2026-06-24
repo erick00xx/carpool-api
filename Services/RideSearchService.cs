@@ -440,7 +440,8 @@ public class RideSearchService : IRideSearchService
                 && (rp.Ride.Status == RideStatus.WaitingForPassengers 
                     || rp.Ride.Status == RideStatus.SearchingDriver 
                     || rp.Ride.Status == RideStatus.DriverAssigned)
-                && rp.Status == RidePassengerStatus.Joined);
+                && (rp.Status == RidePassengerStatus.Joined 
+                    || rp.Status == RidePassengerStatus.Boarded));
 
         if (activePassenger == null)
         {
@@ -484,7 +485,7 @@ public class RideSearchService : IRideSearchService
                     r.MaxSeats,
                     r.Status,
                     PassengerNames = r.RidePassengers
-                        .Where(rp => rp.Status == RidePassengerStatus.Joined)
+                        .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
                         .Select(rp => rp.User.FirstName).ToList()
                 })
                 .FirstOrDefaultAsync();
@@ -539,4 +540,191 @@ public class RideSearchService : IRideSearchService
 
         return Result<bool>.Fail("Ocurrió un error al intentar actualizar el estado del viaje.");
     }
-}
+
+    public async Task<Result<bool>> DriverArrivedAsync(Guid userId)
+    {
+        var driver = await _context.Drivers.FirstOrDefaultAsync(d => d.UserId == userId);
+        if (driver == null)
+            return Result<bool>.Fail("No eres un conductor registrado.");
+
+        var ride = await _context.Rides
+            .FirstOrDefaultAsync(r => r.DriverId == driver.Id && r.Status == RideStatus.DriverAssigned);
+
+        if (ride == null)
+            return Result<bool>.Fail("No tienes ningún viaje activo asignado en espera.");
+
+        var rideGroup = RideHub.GetRideGroupName(ride.Id);
+        await _hubContext.Clients.Group(rideGroup).SendAsync("DriverArrived", new DriverArrivedEvent
+        {
+            RideId = ride.Id,
+            Message = "El conductor ha llegado al paradero.",
+            ArrivedAt = DateTime.UtcNow
+        });
+
+        return Result<bool>.Ok(true);
+    }
+
+    public async Task<Result<bool>> ConfirmPassengerBoardingAsync(Guid userId)
+    {
+        var passenger = await _context.RidePassengers
+            .Include(rp => rp.Ride)
+            .FirstOrDefaultAsync(rp => rp.UserId == userId 
+                && rp.Status == RidePassengerStatus.Joined
+                && rp.Ride.Status == RideStatus.DriverAssigned);
+
+        if (passenger == null)
+            return Result<bool>.Fail("No estás en ningún viaje asignado para confirmar abordaje.");
+
+        passenger.Status = RidePassengerStatus.Boarded;
+        await _context.SaveChangesAsync();
+
+        var rideSnapshot = await _context.Rides
+            .AsNoTracking()
+            .Where(r => r.Id == passenger.RideId)
+            .Select(r => new
+            {
+                r.CurrentSeats,
+                r.MaxSeats,
+                r.Status,
+                ConfirmedUserIds = r.RidePassengers
+                    .Where(rp => rp.Status == RidePassengerStatus.Boarded)
+                    .Select(rp => rp.UserId)
+                    .ToList(),
+                PassengerNames = r.RidePassengers
+                    .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                    .Select(rp => rp.User.FirstName)
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        var rideGroup = RideHub.GetRideGroupName(passenger.RideId);
+
+        var passengerName = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.FirstName)
+            .FirstOrDefaultAsync();
+
+        if (rideSnapshot != null)
+        {
+            await _hubContext.Clients.Group(rideGroup).SendAsync("PassengerConfirmedBoarding", new PassengerConfirmedBoardingEvent
+            {
+                RideId = passenger.RideId,
+                PassengerUserId = userId,
+                PassengerFirstName = passengerName ?? "Pasajero",
+                Message = $"{passengerName} ha confirmado que está a bordo.",
+                ConfirmedPassengerUserIds = rideSnapshot.ConfirmedUserIds
+            });
+
+            if (rideSnapshot.CurrentSeats == rideSnapshot.ConfirmedUserIds.Count && rideSnapshot.CurrentSeats == rideSnapshot.MaxSeats)
+            {
+                var rowsAffected = await _context.Rides
+                    .Where(r => r.Id == passenger.RideId && r.Status == RideStatus.DriverAssigned)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(r => r.Status, RideStatus.InProgress)
+                        .SetProperty(r => r.StatusChangedAt, DateTime.UtcNow)
+                        .SetProperty(r => r.UpdatedAt, DateTime.UtcNow));
+
+                if (rowsAffected > 0)
+                {
+                    await _hubContext.Clients.Group(rideGroup).SendAsync("RideStarted", new RideStartedEvent
+                    {
+                        RideId = passenger.RideId,
+                        Message = "El viaje ha iniciado automáticamente porque el vehículo está lleno y todos confirmaron.",
+                        StartedAt = DateTime.UtcNow
+                    });
+                }
+            }
+        }
+
+        return Result<bool>.Ok(true);
+    }
+
+    public async Task<Result<bool>> StartTripAsync(Guid userId)
+    {
+        var driver = await _context.Drivers.FirstOrDefaultAsync(d => d.UserId == userId);
+        if (driver == null)
+            return Result<bool>.Fail("No eres un conductor registrado.");
+
+        var ride = await _context.Rides
+            .Include(r => r.RidePassengers)
+            .FirstOrDefaultAsync(r => r.DriverId == driver.Id 
+                && (r.Status == RideStatus.DriverAssigned || r.Status == RideStatus.WaitingForPassengers));
+
+        if (ride == null)
+            return Result<bool>.Fail("No tienes ningún viaje activo asignado en espera para iniciar.");
+
+        if (ride.CurrentSeats == 0)
+            return Result<bool>.Fail("No puedes iniciar un viaje sin pasajeros.");
+
+        var allJoinedAreBoarded = ride.RidePassengers.All(rp => rp.Status == RidePassengerStatus.Boarded);
+        if (!allJoinedAreBoarded)
+            return Result<bool>.Fail("No puedes iniciar el viaje hasta que todos los pasajeros confirmen abordaje.");
+
+        var rowsAffected = await _context.Rides
+            .Where(r => r.Id == ride.Id && (r.Status == RideStatus.DriverAssigned || r.Status == RideStatus.WaitingForPassengers))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(r => r.Status, RideStatus.InProgress)
+                .SetProperty(r => r.StatusChangedAt, DateTime.UtcNow)
+                .SetProperty(r => r.UpdatedAt, DateTime.UtcNow));
+
+        if (rowsAffected > 0)
+        {
+            var rideGroup = RideHub.GetRideGroupName(ride.Id);
+            await _hubContext.Clients.Group(rideGroup).SendAsync("RideStarted", new RideStartedEvent
+            {
+                RideId = ride.Id,
+                Message = "El conductor ha iniciado el viaje.",
+                StartedAt = DateTime.UtcNow
+            });
+
+            await _hubContext.Clients.Group("drivers").SendAsync("RideNoLongerAvailable", new RideNoLongerAvailableEvent
+            {
+                RideId = ride.Id,
+                Reason = "El viaje ha iniciado."
+            });
+
+            return Result<bool>.Ok(true);
+        }
+
+        return Result<bool>.Fail("No se pudo iniciar el viaje. El estado del viaje cambió.");
+    }
+
+    public async Task<Result<bool>> CompleteTripAsync(Guid userId)
+    {
+        var driver = await _context.Drivers.FirstOrDefaultAsync(d => d.UserId == userId);
+        if (driver == null)
+            return Result<bool>.Fail("No eres un conductor registrado.");
+
+        var ride = await _context.Rides
+            .Include(r => r.RidePassengers)
+            .FirstOrDefaultAsync(r => r.DriverId == driver.Id && r.Status == RideStatus.InProgress);
+
+        if (ride == null)
+            return Result<bool>.Fail("No tienes ningún viaje activo en progreso para completar.");
+
+        foreach (var rp in ride.RidePassengers)
+        {
+            if (rp.Status == RidePassengerStatus.Boarded || rp.Status == RidePassengerStatus.Joined)
+            {
+                rp.Status = RidePassengerStatus.DroppedOff;
+            }
+        }
+
+        ride.Status = RideStatus.Completed;
+        ride.StatusChangedAt = DateTime.UtcNow;
+        ride.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        var rideGroup = RideHub.GetRideGroupName(ride.Id);
+        await _hubContext.Clients.Group(rideGroup).SendAsync("RideCompleted", new RideCompletedEvent
+        {
+            RideId = ride.Id,
+            Message = "Hemos llegado al destino. ¡Gracias por viajar con nosotros!",
+            CompletedAt = DateTime.UtcNow
+        });
+
+        return Result<bool>.Ok(true);
+    }
+}

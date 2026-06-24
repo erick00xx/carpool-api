@@ -96,6 +96,78 @@ public class RideSearchController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("driver/arrive")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Conductor. Se ejecuta cuando el conductor llega al paradero de origen. Envía una notificación en tiempo real a los pasajeros.")]
+    public async Task<IActionResult> DriverArrive()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.DriverArrivedAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("passenger/confirm-boarding")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Pasajero. Se ejecuta cuando el pasajero confirma su abordaje (está subiendo al vehículo). Si todos confirman y está lleno, inicia el viaje automáticamente.")]
+    public async Task<IActionResult> ConfirmBoarding()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.ConfirmPassengerBoardingAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("driver/start-trip")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Conductor. Se ejecuta cuando el conductor desea iniciar el viaje manualmente (ej. si hay menos pasajeros del máximo pero ya confirmaron abordaje y no quieren esperar más).")]
+    public async Task<IActionResult> StartTrip()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.StartTripAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("driver/complete-trip")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Conductor. Se ejecuta cuando el conductor ha llegado al destino (universidad). Finaliza el viaje y actualiza los estados en la base de datos.")]
+    public async Task<IActionResult> CompleteTrip()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.CompleteTripAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
     [HttpPost("ENDPOINT_PARA_PRUEBAS/marcar-todos-rides-completados")]
     [SwaggerOperation(Summary = "Endpoint para pruebas: Marca todos los rides como completados. para poder volver a emparejar. ")]
     public async Task<IActionResult> CompleteAllRides()

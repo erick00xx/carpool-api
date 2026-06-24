@@ -106,3 +106,47 @@ public class RideNoLongerAvailableEvent
     public string Reason { get; set; } = "El ride ya no está disponible.";
 }
 
+/// <summary>
+/// Emitido al grupo del ride cuando el conductor llega al paradero.
+/// </summary>
+public class DriverArrivedEvent
+{
+    public Guid RideId { get; set; }
+    public string Message { get; set; } = "El conductor ha llegado al paradero.";
+    public DateTime ArrivedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando un pasajero confirma su abordaje.
+/// </summary>
+public class PassengerConfirmedBoardingEvent
+{
+    public Guid RideId { get; set; }
+    public Guid PassengerUserId { get; set; }
+    public string PassengerFirstName { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    /// <summary>Lista de IDs de usuarios que ya confirmaron abordaje.</summary>
+    public List<Guid> ConfirmedPassengerUserIds { get; set; } = [];
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando el viaje inicia (InProgress).
+/// </summary>
+public class RideStartedEvent
+{
+    public Guid RideId { get; set; }
+    public string Message { get; set; } = "El viaje ha iniciado.";
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido al grupo del ride cuando el viaje finaliza (Completed).
+/// </summary>
+public class RideCompletedEvent
+{
+    public Guid RideId { get; set; }
+    public string Message { get; set; } = "El viaje ha finalizado con éxito.";
+    public DateTime CompletedAt { get; set; } = DateTime.UtcNow;
+}
+
+
