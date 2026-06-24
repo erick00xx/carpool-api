@@ -13,6 +13,7 @@ public class RideDto
     public Guid? DriverId { get; set; }
     public string? DriverFirstName { get; set; }
     public string? DriverLastName { get; set; }
+    public bool DriverArrived { get; set; }
     public Guid? VehicleId { get; set; }
     public string Direction { get; set; } = string.Empty;
     public int MaxSeats { get; set; }

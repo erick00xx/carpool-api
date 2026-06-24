@@ -27,6 +27,7 @@ public class RideService : IRideService
                 DriverId = r.DriverId,
                 DriverFirstName = r.Driver != null ? r.Driver.User.FirstName : null,
                 DriverLastName = r.Driver != null ? r.Driver.User.LastName : null,
+                DriverArrived = r.DriverArrivedAt != null ? true : false,
                 VehicleId = r.VehicleId,
                 Direction = r.Direction,
                 MaxSeats = r.MaxSeats,
