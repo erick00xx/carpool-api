@@ -19,6 +19,7 @@ public class Ride : BaseEntity
 
     public RideStatus Status { get; set; }
     public DateTime StatusChangedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? DriverArrivedAt { get; set; }
 
     [ForeignKey(nameof(OriginStopPointId))]
     [InverseProperty(nameof(StopPoint.OriginRides))]

@@ -122,6 +122,9 @@ namespace CarpoolApi.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<DateTime?>("DriverArrivedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("DriverId")
                         .HasColumnType("uuid");
 
