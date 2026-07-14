@@ -19,4 +19,6 @@ public interface IRideSearchService
     Task<Result<bool>> ConfirmPassengerBoardingAsync(Guid userId);
     Task<Result<bool>> StartTripAsync(Guid userId);
     Task<Result<bool>> CompleteTripAsync(Guid userId);
+    Task<Result<bool>> CloseRideAndSearchDriverAsync(Guid userId);
+    Task<Result<bool>> ConfirmPassengerBoardingByDriverAsync(Guid passengerUserId, Guid driverUserId);
 }
