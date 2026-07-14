@@ -39,7 +39,9 @@ public class RideService : IRideService
                     FirstName = rp.User.FirstName,
                     LastName = rp.User.LastName,
                     PassengerStatus = rp.Status
-                }).ToList()
+                }).ToList(),
+                TotalPrice = r.TotalPrice,
+                PricePerPassenger = r.CurrentSeats > 0 ? r.TotalPrice / r.CurrentSeats : 0
             })
             .FirstOrDefaultAsync();
 

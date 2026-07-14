@@ -13,6 +13,8 @@ public class PassengerJoinedEvent
     public int MaxSeats { get; set; }
     /// <summary>Nombres de todos los pasajeros actuales del ride.</summary>
     public List<string> AllPassengerNames { get; set; } = [];
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 /// <summary>
@@ -23,6 +25,8 @@ public class RideReadyEvent
     public Guid RideId { get; set; }
     public int PassengerCount { get; set; }
     public string StopPointName { get; set; } = string.Empty;
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 /// <summary>
@@ -36,6 +40,7 @@ public class NewRideAvailableEvent
     public Guid OriginStopPointId { get; set; }
     public int PassengerCount { get; set; }
     public DateTime CreatedAt { get; set; }
+    public decimal TotalPrice { get; set; }
 }
 
 /// <summary>
@@ -50,6 +55,8 @@ public class DriverAssignedEvent
     public string? VehicleModel { get; set; }
     public string? VehiclePlate { get; set; }
     public string? VehicleColor { get; set; }
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 /// <summary>
@@ -73,6 +80,8 @@ public class PassengerLeftEvent
     public int MaxSeats { get; set; }
     /// <summary>Nombres de todos los pasajeros restantes.</summary>
     public List<string> AllPassengerNames { get; set; } = [];
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 /// <summary>
@@ -84,6 +93,8 @@ public class DriverLeftEvent
     public string Message { get; set; } = "El conductor ha abandonado el ride.";
     public int CurrentSeats { get; set; }
     public int MaxSeats { get; set; }
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 /// <summary>
@@ -137,6 +148,8 @@ public class RideStartedEvent
     public Guid RideId { get; set; }
     public string Message { get; set; } = "El viaje ha iniciado.";
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 /// <summary>
@@ -147,6 +160,8 @@ public class RideCompletedEvent
     public Guid RideId { get; set; }
     public string Message { get; set; } = "El viaje ha finalizado con éxito.";
     public DateTime CompletedAt { get; set; } = DateTime.UtcNow;
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 

@@ -20,7 +20,18 @@ public class RideSearchService : IRideSearchService
     }
     public async Task<Result<RideSearchResponse>> SearchRidesAsync(RideSearchDto request, Guid userId, Guid universityId)
     {
-        var stopPoints = await _context.StopPoints.ToListAsync();
+        if (request.MaxSeats <= 1)
+            return Result<RideSearchResponse>.Fail("El número máximo de asientos debe ser mayor a 1.");
+
+        var destinationStopPoint = await _context.StopPoints
+            .FirstOrDefaultAsync(sp => sp.Id == request.DestinationStopPointId && sp.IsActive && sp.IsDropoffPoint);
+
+        if (destinationStopPoint == null)
+            return Result<RideSearchResponse>.Fail("El paradero de destino no es válido, no está activo o no es un punto de llegada.");
+
+        var stopPoints = await _context.StopPoints
+            .Where(sp => sp.IsActive && sp.IsPickupPoint)
+            .ToListAsync();
 
         // Stop point mas cercano a la ubicacion.
         var nearestStopPoint = stopPoints
@@ -35,7 +46,14 @@ public class RideSearchService : IRideSearchService
         Console.WriteLine($"El stop point mas cercano es {nearestStopPoint?.StopPoint.Name} a una distancia de {nearestStopPoint?.Distance} metros.");
 
         if (nearestStopPoint == null)
-            return Result<RideSearchResponse>.Fail("No estás lo suficientemente cerca de una parada.");
+            return Result<RideSearchResponse>.Fail("No estás lo suficientemente cerca de una parada de recogida activa.");
+
+        var routeFare = await _context.RouteFares
+            .FirstOrDefaultAsync(rf => rf.OriginStopPointId == nearestStopPoint.StopPoint.Id 
+                && rf.DestinationStopPointId == request.DestinationStopPointId);
+
+        if (routeFare == null)
+            return Result<RideSearchResponse>.Fail("No se ha configurado una tarifa para esta ruta de origen a destino.");
 
         var userHasActiveRide = await _context.RidePassengers
             .AnyAsync(rp => rp.UserId == userId && (rp.Ride.Status == RideStatus.WaitingForPassengers || rp.Ride.Status == RideStatus.SearchingDriver || rp.Ride.Status == RideStatus.DriverAssigned || rp.Ride.Status == RideStatus.InProgress));
@@ -46,6 +64,8 @@ public class RideSearchService : IRideSearchService
         var candidateRides = await _context.Rides
             .AsNoTracking()
             .Where(r => r.OriginStopPointId == nearestStopPoint.StopPoint.Id
+                && r.DestinationStopPointId == request.DestinationStopPointId // Coincide destino
+                && r.MaxSeats == request.MaxSeats // Coincide capacidad
                 && r.CurrentSeats < r.MaxSeats
                 && r.Status == RideStatus.WaitingForPassengers
                 && r.RidePassengers.All(rp => rp.UserId != userId) // Aseguramos que el usuario no esté ya en ese ride
@@ -59,8 +79,6 @@ public class RideSearchService : IRideSearchService
 
         foreach (var candidate in candidateRides)
         {
-
-
             // Incremento atómico y cambio de estado condicional
             var rowsAffected = await _context.Rides
                 .Where(r => r.Id == candidate.Id
@@ -103,6 +121,7 @@ public class RideSearchService : IRideSearchService
                             r.MaxSeats,
                             r.Status,
                             r.OriginStopPointId,
+                            r.TotalPrice,
                             StopPointName = r.OriginStopPoint.Name,
                             PassengerNames = r.RidePassengers.Select(rp => rp.User.FirstName).ToList()
                         })
@@ -119,7 +138,9 @@ public class RideSearchService : IRideSearchService
                             PassengerFirstName = rideSnapshot.PassengerNames.LastOrDefault() ?? string.Empty,
                             CurrentSeats = rideSnapshot.CurrentSeats,
                             MaxSeats = rideSnapshot.MaxSeats,
-                            AllPassengerNames = rideSnapshot.PassengerNames
+                            AllPassengerNames = rideSnapshot.PassengerNames,
+                            TotalPrice = rideSnapshot.TotalPrice,
+                            PricePerPassenger = rideSnapshot.CurrentSeats > 0 ? rideSnapshot.TotalPrice / rideSnapshot.CurrentSeats : 0
                         });
 
                         // Si el ride se llenó, notificamos que está listo y también a los conductores
@@ -129,7 +150,9 @@ public class RideSearchService : IRideSearchService
                             {
                                 RideId = candidate.Id,
                                 PassengerCount = rideSnapshot.CurrentSeats,
-                                StopPointName = rideSnapshot.StopPointName
+                                StopPointName = rideSnapshot.StopPointName,
+                                TotalPrice = rideSnapshot.TotalPrice,
+                                PricePerPassenger = rideSnapshot.CurrentSeats > 0 ? rideSnapshot.TotalPrice / rideSnapshot.CurrentSeats : 0
                             });
 
                             await _hubContext.Clients.Group("drivers").SendAsync("NewRideAvailable", new NewRideAvailableEvent
@@ -138,7 +161,8 @@ public class RideSearchService : IRideSearchService
                                 OriginStopPointId = rideSnapshot.OriginStopPointId,
                                 OriginStopPointName = rideSnapshot.StopPointName,
                                 PassengerCount = rideSnapshot.CurrentSeats,
-                                CreatedAt = DateTime.UtcNow
+                                CreatedAt = DateTime.UtcNow,
+                                TotalPrice = rideSnapshot.TotalPrice
                             });
                         }
                     }
@@ -165,8 +189,10 @@ public class RideSearchService : IRideSearchService
                 UniversityId = universityId,
                 Direction = "ToUniversity", // HARDCODED
                 OriginStopPointId = nearestStopPoint.StopPoint.Id,
+                DestinationStopPointId = request.DestinationStopPointId, // Guardar destino
                 CurrentSeats = 1,
-                MaxSeats = 3, // HARDCODED
+                MaxSeats = request.MaxSeats, // Guardar capacidad
+                TotalPrice = routeFare.Price, // Guardar precio total
                 Status = RideStatus.WaitingForPassengers,
                 CreatedAt = DateTime.UtcNow,
                 StatusChangedAt = DateTime.UtcNow
@@ -202,7 +228,9 @@ public class RideSearchService : IRideSearchService
                 MaxPassengers = r.MaxSeats,
                 StopPointName = nearestStopPoint.StopPoint.Name,
                 CreatedAt = r.CreatedAt,
-                PassengerNames = r.RidePassengers.Select(rp => rp.User.FirstName).ToList()
+                PassengerNames = r.RidePassengers.Select(rp => rp.User.FirstName).ToList(),
+                TotalPrice = r.TotalPrice,
+                PricePerPassenger = r.CurrentSeats > 0 ? r.TotalPrice / r.CurrentSeats : 0
             })
             .FirstOrDefaultAsync();
 
@@ -322,7 +350,9 @@ public class RideSearchService : IRideSearchService
                 VehicleBrand = activeVehicle?.Brand,
                 VehicleModel = activeVehicle?.Model,
                 VehiclePlate = activeVehicle?.PlateNumber,
-                VehicleColor = activeVehicle?.Color
+                VehicleColor = activeVehicle?.Color,
+                TotalPrice = ride.TotalPrice,
+                PricePerPassenger = ride.CurrentSeats > 0 ? ride.TotalPrice / ride.CurrentSeats : 0
             });
             // ---------------------------------------------------------------------
 
@@ -402,6 +432,7 @@ public class RideSearchService : IRideSearchService
                             r.CurrentSeats,
                             r.MaxSeats,
                             r.OriginStopPointId,
+                            r.TotalPrice,
                             StopPointName = r.OriginStopPoint.Name
                         })
                         .FirstOrDefaultAsync();
@@ -413,7 +444,9 @@ public class RideSearchService : IRideSearchService
                         RideId = rideId,
                         Message = "El conductor asignado ha cancelado/abandonado el viaje. Buscando un nuevo conductor...",
                         CurrentSeats = rideSnapshot?.CurrentSeats ?? 0,
-                        MaxSeats = rideSnapshot?.MaxSeats ?? 0
+                        MaxSeats = rideSnapshot?.MaxSeats ?? 0,
+                        TotalPrice = rideSnapshot?.TotalPrice ?? 0,
+                        PricePerPassenger = (rideSnapshot != null && rideSnapshot.CurrentSeats > 0) ? rideSnapshot.TotalPrice / rideSnapshot.CurrentSeats : 0
                     });
 
                     if (rideSnapshot != null)
@@ -424,7 +457,8 @@ public class RideSearchService : IRideSearchService
                             OriginStopPointId = rideSnapshot.OriginStopPointId,
                             OriginStopPointName = rideSnapshot.StopPointName,
                             PassengerCount = rideSnapshot.CurrentSeats,
-                            CreatedAt = DateTime.UtcNow
+                            CreatedAt = DateTime.UtcNow,
+                            TotalPrice = rideSnapshot.TotalPrice
                         });
                     }
 
@@ -477,18 +511,19 @@ public class RideSearchService : IRideSearchService
             Console.WriteLine($"[LeaveRide] Pasajero {userId} abandonó el ride {targetRideId} exitosamente.");
 
             var updatedRideSnapshot = await _context.Rides
-                .AsNoTracking()
-                .Where(r => r.Id == targetRideId)
-                .Select(r => new
-                {
-                    r.CurrentSeats,
-                    r.MaxSeats,
-                    r.Status,
-                    PassengerNames = r.RidePassengers
-                        .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
-                        .Select(rp => rp.User.FirstName).ToList()
-                })
-                .FirstOrDefaultAsync();
+                        .AsNoTracking()
+                        .Where(r => r.Id == targetRideId)
+                        .Select(r => new
+                        {
+                            r.CurrentSeats,
+                            r.MaxSeats,
+                            r.Status,
+                            r.TotalPrice,
+                            PassengerNames = r.RidePassengers
+                                .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                                .Select(rp => rp.User.FirstName).ToList()
+                        })
+                        .FirstOrDefaultAsync();
 
             var rideGroup = RideHub.GetRideGroupName(targetRideId);
 
@@ -521,7 +556,9 @@ public class RideSearchService : IRideSearchService
                         PassengerFirstName = passengerUser ?? "Pasajero",
                         CurrentSeats = updatedRideSnapshot.CurrentSeats,
                         MaxSeats = updatedRideSnapshot.MaxSeats,
-                        AllPassengerNames = updatedRideSnapshot.PassengerNames
+                        AllPassengerNames = updatedRideSnapshot.PassengerNames,
+                        TotalPrice = updatedRideSnapshot.TotalPrice,
+                        PricePerPassenger = updatedRideSnapshot.CurrentSeats > 0 ? updatedRideSnapshot.TotalPrice / updatedRideSnapshot.CurrentSeats : 0
                     });
 
                     if (initialStatus == RideStatus.SearchingDriver && updatedRideSnapshot.Status == RideStatus.WaitingForPassengers)
@@ -586,6 +623,7 @@ public class RideSearchService : IRideSearchService
                 r.CurrentSeats,
                 r.MaxSeats,
                 r.Status,
+                r.TotalPrice,
                 ConfirmedUserIds = r.RidePassengers
                     .Where(rp => rp.Status == RidePassengerStatus.Boarded)
                     .Select(rp => rp.UserId)
@@ -631,7 +669,9 @@ public class RideSearchService : IRideSearchService
                     {
                         RideId = passenger.RideId,
                         Message = "El viaje ha iniciado automáticamente porque el vehículo está lleno y todos confirmaron.",
-                        StartedAt = DateTime.UtcNow
+                        StartedAt = DateTime.UtcNow,
+                        TotalPrice = rideSnapshot.TotalPrice,
+                        PricePerPassenger = rideSnapshot.CurrentSeats > 0 ? rideSnapshot.TotalPrice / rideSnapshot.CurrentSeats : 0
                     });
                 }
             }
@@ -675,7 +715,9 @@ public class RideSearchService : IRideSearchService
             {
                 RideId = ride.Id,
                 Message = "El conductor ha iniciado el viaje.",
-                StartedAt = DateTime.UtcNow
+                StartedAt = DateTime.UtcNow,
+                TotalPrice = ride.TotalPrice,
+                PricePerPassenger = ride.CurrentSeats > 0 ? ride.TotalPrice / ride.CurrentSeats : 0
             });
 
             await _hubContext.Clients.Group("drivers").SendAsync("RideNoLongerAvailable", new RideNoLongerAvailableEvent
@@ -722,7 +764,9 @@ public class RideSearchService : IRideSearchService
         {
             RideId = ride.Id,
             Message = "Hemos llegado al destino. ¡Gracias por viajar con nosotros!",
-            CompletedAt = DateTime.UtcNow
+            CompletedAt = DateTime.UtcNow,
+            TotalPrice = ride.TotalPrice,
+            PricePerPassenger = ride.CurrentSeats > 0 ? ride.TotalPrice / ride.CurrentSeats : 0
         });
 
         return Result<bool>.Ok(true);

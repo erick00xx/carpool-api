@@ -49,6 +49,7 @@ builder.Services.AddScoped<IUniversityService, UniversityService>();
 builder.Services.AddScoped<IStopPointService, StopPointService>();
 builder.Services.AddScoped<IRideService, RideService>();
 builder.Services.AddScoped<IRideSearchService, RideSearchService>();
+builder.Services.AddScoped<IRouteFareService, RouteFareService>();
 
 //Add CORS policy
 // NOTA: SignalR con WebSockets require que el origen sea explícito si usas AllowCredentials.

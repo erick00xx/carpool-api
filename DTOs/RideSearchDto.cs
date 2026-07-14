@@ -5,6 +5,8 @@ public class RideSearchDto
 {
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    public Guid DestinationStopPointId { get; set; }
+    public int MaxSeats { get; set; }
 }
 
 // Despues de buscar, puede o no encontrar un ride con pasajeros, si no hay disponibles, crea un ride con 0 pasajeros, si si hay disponible, entonces se une al grupo de usuarios.
@@ -17,6 +19,8 @@ public class RideSearchResponse
     public string StopPointName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public List<string> PassengerNames { get; set; } = [];
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 public class RidesNearbyResponse

@@ -20,6 +20,9 @@ public class Ride : BaseEntity
     public RideStatus Status { get; set; }
     public DateTime StatusChangedAt { get; set; } = DateTime.UtcNow;
 
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal TotalPrice { get; set; }
+
     [ForeignKey(nameof(OriginStopPointId))]
     [InverseProperty(nameof(StopPoint.OriginRides))]
     public StopPoint OriginStopPoint { get; set; } = null!;

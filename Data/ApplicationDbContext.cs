@@ -17,6 +17,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Ride> Rides { get; set; }
     public DbSet<RidePassenger> RidePassengers { get; set; }
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+    public DbSet<RouteFare> RouteFares { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +25,10 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<RidePassenger>()
             .HasIndex(rp => new { rp.UserId, rp.RideId })
+            .IsUnique();
+
+        modelBuilder.Entity<RouteFare>()
+            .HasIndex(rf => new { rf.OriginStopPointId, rf.DestinationStopPointId })
             .IsUnique();
     }
 }

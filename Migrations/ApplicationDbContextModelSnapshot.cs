@@ -137,6 +137,9 @@ namespace CarpoolApi.Migrations
                     b.Property<DateTime>("StatusChangedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid>("UniversityId")
                         .HasColumnType("uuid");
 
@@ -202,6 +205,43 @@ namespace CarpoolApi.Migrations
                         .IsUnique();
 
                     b.ToTable("RidePassengers");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.RouteFare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DestinationStopPointId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OriginStopPointId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationStopPointId");
+
+                    b.HasIndex("OriginStopPointId", "DestinationStopPointId")
+                        .IsUnique();
+
+                    b.ToTable("RouteFares");
                 });
 
             modelBuilder.Entity("CarpoolApi.Models.StopPoint", b =>
@@ -488,6 +528,25 @@ namespace CarpoolApi.Migrations
                     b.Navigation("Ride");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.RouteFare", b =>
+                {
+                    b.HasOne("CarpoolApi.Models.StopPoint", "DestinationStopPoint")
+                        .WithMany()
+                        .HasForeignKey("DestinationStopPointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CarpoolApi.Models.StopPoint", "OriginStopPoint")
+                        .WithMany()
+                        .HasForeignKey("OriginStopPointId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DestinationStopPoint");
+
+                    b.Navigation("OriginStopPoint");
                 });
 
             modelBuilder.Entity("CarpoolApi.Models.StopPoint", b =>

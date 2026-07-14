@@ -34,6 +34,8 @@ public class StopPointService : IStopPointService
             RadiusMeters = dto.RadiusMeters,
             Address = dto.Address,
             IsActive = true,
+            IsPickupPoint = dto.IsPickupPoint,
+            IsDropoffPoint = dto.IsDropoffPoint,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -66,7 +68,9 @@ public class StopPointService : IStopPointService
             Longitude = sp.Longitude,
             RadiusMeters = sp.RadiusMeters,
             Address = sp.Address,
-            IsActive = sp.IsActive
+            IsActive = sp.IsActive,
+            IsPickupPoint = sp.IsPickupPoint,
+            IsDropoffPoint = sp.IsDropoffPoint
         });
 
         return Result<IEnumerable<StopPointsDto>>.Ok(stopPointsDtos);
@@ -87,7 +91,9 @@ public class StopPointService : IStopPointService
             Longitude = stopPoint.Longitude,
             RadiusMeters = stopPoint.RadiusMeters,
             Address = stopPoint.Address,
-            IsActive = stopPoint.IsActive
+            IsActive = stopPoint.IsActive,
+            IsPickupPoint = stopPoint.IsPickupPoint,
+            IsDropoffPoint = stopPoint.IsDropoffPoint
         };
 
         return Result<StopPointsDto?>.Ok(stopPointDto);
@@ -107,6 +113,8 @@ public class StopPointService : IStopPointService
         stopPoint.RadiusMeters = dto.RadiusMeters;
         stopPoint.Address = dto.Address;
         stopPoint.IsActive = dto.IsActive;
+        stopPoint.IsPickupPoint = dto.IsPickupPoint;
+        stopPoint.IsDropoffPoint = dto.IsDropoffPoint;
         stopPoint.UpdatedAt = DateTime.UtcNow;
 
         _context.StopPoints.Update(stopPoint);

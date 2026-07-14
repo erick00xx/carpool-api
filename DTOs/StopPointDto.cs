@@ -8,6 +8,8 @@ public class StopPointCreateDto
     public double Longitude { get; set; }
     public int RadiusMeters { get; set; }
     public string Address { get; set; } = string.Empty;
+    public bool IsPickupPoint { get; set; }
+    public bool IsDropoffPoint { get; set; }
 }
 
 public class StopPointUpdateDto
@@ -19,6 +21,8 @@ public class StopPointUpdateDto
     public int RadiusMeters { get; set; }
     public string Address { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public bool IsPickupPoint { get; set; }
+    public bool IsDropoffPoint { get; set; }
 }
 
 public class StopPointsDto
@@ -31,4 +35,6 @@ public class StopPointsDto
     public int RadiusMeters { get; set; }
     public string Address { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public bool IsPickupPoint { get; set; }
+    public bool IsDropoffPoint { get; set; }
 }

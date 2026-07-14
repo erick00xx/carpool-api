@@ -21,6 +21,8 @@ public class RideDto
     public string StatusDescription => Status.ToString();
     public DateTime StatusChangedAt { get; set; }
     public List<RidePassengerDto> Passengers { get; set; } = new List<RidePassengerDto>();
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
 }
 
 public class RidePassengerDto
