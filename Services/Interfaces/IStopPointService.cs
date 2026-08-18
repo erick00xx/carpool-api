@@ -10,4 +10,8 @@ public interface IStopPointService
     Task<Result<bool>> DeleteStopPointAsync(Guid id);
     Task<Result<StopPointsDto?>> GetStopPointByIdAsync(Guid id);
     Task<Result<IEnumerable<StopPointsDto>>> GetAllStopPointsAsync();
+
+    // Refactored Admin Endpoints (Unpaginated List & Full Detail)
+    Task<Result<IEnumerable<StopPointListDto>>> GetStopPointsAsync(StopPointFilterDto filter);
+    Task<Result<StopPointDetailDto>> GetStopPointDetailAsync(Guid id);
 }

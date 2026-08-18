@@ -5,7 +5,7 @@ namespace CarpoolApi.Services;
 
 public interface IUserService
 {
-    Task<PagedResult<IEnumerable<UserDto>>> GetUsersAsync(int pageNumber, int pageSize, string? fullName = null, string? email = null);
+    Task<PagedResult<IEnumerable<UsersDto>>> GetUsersAsync(int pageNumber, int pageSize, string? fullName = null, string? email = null);
     Task<Result<UserDto>> GetUserByIdAsync(Guid id);
     Task<Result<bool>> CreateUserAsync(CreateUserDto createUserDto);
     Task<Result<bool>> UpdateUserAsync(Guid id, UpdateUserDto updateUserDto);

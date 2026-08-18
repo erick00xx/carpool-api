@@ -105,7 +105,6 @@ public class StopPointService : IStopPointService
         if (stopPoint == null)
             return Result<bool>.Fail("Stop point no encontrado.");
 
-        // Update the stop point properties
         stopPoint.UniversityId = dto.UniversityId;
         stopPoint.Name = dto.Name;
         stopPoint.Latitude = dto.Latitude;
@@ -120,5 +119,183 @@ public class StopPointService : IStopPointService
         _context.StopPoints.Update(stopPoint);
         await _context.SaveChangesAsync();
         return Result<bool>.Ok(true);
+    }
+
+    public async Task<Result<IEnumerable<StopPointListDto>>> GetStopPointsAsync(StopPointFilterDto filter)
+    {
+        var query = _context.StopPoints.AsNoTracking();
+
+        if (filter.UniversityId.HasValue)
+        {
+            query = query.Where(sp => sp.UniversityId == filter.UniversityId.Value);
+        }
+
+        if (filter.IsActive.HasValue)
+        {
+            query = query.Where(sp => sp.IsActive == filter.IsActive.Value);
+        }
+
+        if (filter.IsPickupPoint.HasValue)
+        {
+            query = query.Where(sp => sp.IsPickupPoint == filter.IsPickupPoint.Value);
+        }
+
+        if (filter.IsDropoffPoint.HasValue)
+        {
+            query = query.Where(sp => sp.IsDropoffPoint == filter.IsDropoffPoint.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        {
+            var term = filter.SearchTerm.Trim().ToLower();
+            query = query.Where(sp => sp.Name.ToLower().Contains(term) || sp.Address.ToLower().Contains(term));
+        }
+
+        var projectedQuery = query.Select(sp => new StopPointListDto
+        {
+            Id = sp.Id,
+            UniversityId = sp.UniversityId,
+            UniversityName = sp.University != null ? sp.University.Name : null,
+            Name = sp.Name,
+            Address = sp.Address,
+            Latitude = sp.Latitude,
+            Longitude = sp.Longitude,
+            RadiusMeters = sp.RadiusMeters,
+            IsActive = sp.IsActive,
+            IsPickupPoint = sp.IsPickupPoint,
+            IsDropoffPoint = sp.IsDropoffPoint,
+            CreatedAt = sp.CreatedAt,
+
+            TotalOriginRidesCount = sp.OriginRides.Count(),
+            TotalDestinationRidesCount = sp.DestinationRides.Count(),
+            TotalActiveRidesCount = sp.OriginRides.Count(r => r.Status == RideStatus.InProgress || r.Status == RideStatus.SearchingDriver || r.Status == RideStatus.DriverAssigned) +
+                                    sp.DestinationRides.Count(r => r.Status == RideStatus.InProgress || r.Status == RideStatus.SearchingDriver || r.Status == RideStatus.DriverAssigned),
+            TotalPassengersServed = sp.OriginRides.SelectMany(r => r.RidePassengers).Count(rp => rp.Status != RidePassengerStatus.Cancelled) +
+                                    sp.DestinationRides.SelectMany(r => r.RidePassengers).Count(rp => rp.Status != RidePassengerStatus.Cancelled)
+        });
+
+        projectedQuery = (filter.SortBy?.ToLower()) switch
+        {
+            "university" => filter.SortDescending ? projectedQuery.OrderByDescending(sp => sp.UniversityName) : projectedQuery.OrderBy(sp => sp.UniversityName),
+            "totalrides" => filter.SortDescending ? projectedQuery.OrderByDescending(sp => sp.TotalOriginRidesCount + sp.TotalDestinationRidesCount) : projectedQuery.OrderBy(sp => sp.TotalOriginRidesCount + sp.TotalDestinationRidesCount),
+            "createdat" => filter.SortDescending ? projectedQuery.OrderByDescending(sp => sp.CreatedAt) : projectedQuery.OrderBy(sp => sp.CreatedAt),
+            _ => filter.SortDescending ? projectedQuery.OrderByDescending(sp => sp.Name) : projectedQuery.OrderBy(sp => sp.Name)
+        };
+
+        var items = await projectedQuery.ToListAsync();
+
+        return Result<IEnumerable<StopPointListDto>>.Ok(items);
+    }
+
+    public async Task<Result<StopPointDetailDto>> GetStopPointDetailAsync(Guid id)
+    {
+        var stopPoint = await _context.StopPoints
+            .AsNoTracking()
+            .Where(sp => sp.Id == id)
+            .Select(sp => new
+            {
+                sp.Id,
+                sp.UniversityId,
+                UniversityName = sp.University != null ? sp.University.Name : null,
+                sp.Name,
+                sp.Address,
+                sp.Latitude,
+                sp.Longitude,
+                sp.RadiusMeters,
+                sp.IsActive,
+                sp.IsPickupPoint,
+                sp.IsDropoffPoint,
+                sp.CreatedAt,
+                sp.UpdatedAt,
+
+                TotalOriginRides = sp.OriginRides.Count(),
+                TotalDestinationRides = sp.DestinationRides.Count(),
+                TotalCompletedRides = sp.OriginRides.Count(r => r.Status == RideStatus.Completed) + sp.DestinationRides.Count(r => r.Status == RideStatus.Completed),
+                TotalInProgressRides = sp.OriginRides.Count(r => r.Status == RideStatus.InProgress) + sp.DestinationRides.Count(r => r.Status == RideStatus.InProgress),
+                TotalCancelledRides = sp.OriginRides.Count(r => r.Status == RideStatus.Cancelled) + sp.DestinationRides.Count(r => r.Status == RideStatus.Cancelled),
+                TotalPassengersServed = sp.OriginRides.SelectMany(r => r.RidePassengers).Count(rp => rp.Status != RidePassengerStatus.Cancelled) +
+                                        sp.DestinationRides.SelectMany(r => r.RidePassengers).Count(rp => rp.Status != RidePassengerStatus.Cancelled)
+            })
+            .FirstOrDefaultAsync();
+
+        if (stopPoint == null)
+            return Result<StopPointDetailDto>.Fail("Stop point no encontrado.");
+
+        var faresFromHere = await _context.RouteFares
+            .AsNoTracking()
+            .Where(rf => rf.OriginStopPointId == id)
+            .Select(rf => new StopPointFareSummaryDto
+            {
+                RouteFareId = rf.Id,
+                TargetStopPointId = rf.DestinationStopPointId,
+                TargetStopPointName = rf.DestinationStopPoint.Name,
+                Price = rf.Price
+            })
+            .ToListAsync();
+
+        var faresToHere = await _context.RouteFares
+            .AsNoTracking()
+            .Where(rf => rf.DestinationStopPointId == id)
+            .Select(rf => new StopPointFareSummaryDto
+            {
+                RouteFareId = rf.Id,
+                TargetStopPointId = rf.OriginStopPointId,
+                TargetStopPointName = rf.OriginStopPoint.Name,
+                Price = rf.Price
+            })
+            .ToListAsync();
+
+        var recentRides = await _context.Rides
+            .AsNoTracking()
+            .Where(r => r.OriginStopPointId == id || r.DestinationStopPointId == id)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(10)
+            .Select(r => new LinkedRideSummaryDto
+            {
+                Id = r.Id,
+                Direction = r.Direction,
+                OriginStopPointName = r.OriginStopPoint.Name,
+                DestinationStopPointName = r.DestinationStopPoint != null ? r.DestinationStopPoint.Name : null,
+                DriverFullName = r.Driver != null ? (r.Driver.User.FirstName + " " + r.Driver.User.LastName).Trim() : null,
+                CurrentSeats = r.CurrentSeats,
+                MaxSeats = r.MaxSeats,
+                Status = r.Status,
+                TotalPrice = r.TotalPrice,
+                CreatedAt = r.CreatedAt
+            })
+            .ToListAsync();
+
+        var detailDto = new StopPointDetailDto
+        {
+            Id = stopPoint.Id,
+            UniversityId = stopPoint.UniversityId,
+            UniversityName = stopPoint.UniversityName,
+            Name = stopPoint.Name,
+            Address = stopPoint.Address,
+            Latitude = stopPoint.Latitude,
+            Longitude = stopPoint.Longitude,
+            RadiusMeters = stopPoint.RadiusMeters,
+            IsActive = stopPoint.IsActive,
+            IsPickupPoint = stopPoint.IsPickupPoint,
+            IsDropoffPoint = stopPoint.IsDropoffPoint,
+            CreatedAt = stopPoint.CreatedAt,
+            UpdatedAt = stopPoint.UpdatedAt,
+
+            UsageStats = new StopPointUsageStatsDto
+            {
+                TotalOriginRides = stopPoint.TotalOriginRides,
+                TotalDestinationRides = stopPoint.TotalDestinationRides,
+                TotalCompletedRides = stopPoint.TotalCompletedRides,
+                TotalInProgressRides = stopPoint.TotalInProgressRides,
+                TotalCancelledRides = stopPoint.TotalCancelledRides,
+                TotalPassengersServed = stopPoint.TotalPassengersServed
+            },
+
+            FaresFromHere = faresFromHere,
+            FaresToHere = faresToHere,
+            RecentRides = recentRides
+        };
+
+        return Result<StopPointDetailDto>.Ok(detailDto);
     }
 }

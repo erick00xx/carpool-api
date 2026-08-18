@@ -1,5 +1,6 @@
 using CarpoolApi.Data;
 using CarpoolApi.DTOs;
+using CarpoolApi.Models;
 using CarpoolApi.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,18 +9,190 @@ namespace CarpoolApi.Services;
 public class RideService : IRideService
 {
     private readonly ApplicationDbContext _context;
+
     public RideService(ApplicationDbContext context)
     {
         _context = context;
     }
-    public async Task<Result<RideDto>> GetResultAsync(Guid rideId)
+
+    public async Task<Result<RideDetailDto>> GetRideDetailAsync(Guid rideId)
     {
         var ride = await _context.Rides
+            .AsNoTracking()
             .Where(r => r.Id == rideId)
-            .Select(r => new RideDto
+            .Select(r => new RideDetailDto
             {
                 Id = r.Id,
                 UniversityId = r.UniversityId,
+                UniversityName = r.University.Name,
+                Direction = r.Direction,
+                MaxSeats = r.MaxSeats,
+                CurrentSeats = r.CurrentSeats,
+                Status = r.Status,
+                StatusChangedAt = r.StatusChangedAt,
+                DriverArrivedAt = r.DriverArrivedAt,
+                CreatedAt = r.CreatedAt,
+                TotalPrice = r.TotalPrice,
+                PricePerPassenger = r.CurrentSeats > 0 ? r.TotalPrice / r.CurrentSeats : 0,
+
+                OriginStopPoint = new RideStopPointDto
+                {
+                    Id = r.OriginStopPoint.Id,
+                    Name = r.OriginStopPoint.Name,
+                    Address = r.OriginStopPoint.Address,
+                    Latitude = r.OriginStopPoint.Latitude,
+                    Longitude = r.OriginStopPoint.Longitude,
+                    RadiusMeters = r.OriginStopPoint.RadiusMeters,
+                    IsPickupPoint = r.OriginStopPoint.IsPickupPoint,
+                    IsDropoffPoint = r.OriginStopPoint.IsDropoffPoint
+                },
+
+                DestinationStopPoint = r.DestinationStopPoint != null ? new RideStopPointDto
+                {
+                    Id = r.DestinationStopPoint.Id,
+                    Name = r.DestinationStopPoint.Name,
+                    Address = r.DestinationStopPoint.Address,
+                    Latitude = r.DestinationStopPoint.Latitude,
+                    Longitude = r.DestinationStopPoint.Longitude,
+                    RadiusMeters = r.DestinationStopPoint.RadiusMeters,
+                    IsPickupPoint = r.DestinationStopPoint.IsPickupPoint,
+                    IsDropoffPoint = r.DestinationStopPoint.IsDropoffPoint
+                } : null,
+
+                Driver = r.Driver != null ? new DriverDetailDto
+                {
+                    Id = r.Driver.Id,
+                    UserId = r.Driver.UserId,
+                    FirstName = r.Driver.User.FirstName,
+                    LastName = r.Driver.User.LastName,
+                    Email = r.Driver.User.Email,
+                    PhoneNumber = r.Driver.User.PhoneNumber,
+                    LicenseNumber = r.Driver.LicenseNumber,
+                    IsActive = r.Driver.IsActive
+                } : null,
+
+                Vehicle = r.Vehicle != null ? new VehicleDetailDto
+                {
+                    Id = r.Vehicle.Id,
+                    PlateNumber = r.Vehicle.PlateNumber,
+                    Brand = r.Vehicle.Brand,
+                    Model = r.Vehicle.Model,
+                    Color = r.Vehicle.Color,
+                    IsActive = r.Vehicle.IsActive
+                } : null,
+
+                Passengers = r.RidePassengers.Select(rp => new RidePassengerDetailDto
+                {
+                    Id = rp.Id,
+                    UserId = rp.UserId,
+                    FirstName = rp.User.FirstName,
+                    LastName = rp.User.LastName,
+                    Email = rp.User.Email,
+                    UniversityEmail = rp.User.UniversityEmail,
+                    PhoneNumber = rp.User.PhoneNumber,
+                    PassengerStatus = rp.Status,
+                    JoinedAt = rp.JoinedAt
+                }).ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        if (ride == null)
+            return Result<RideDetailDto>.Fail("Ride no encontrado.");
+
+        return Result<RideDetailDto>.Ok(ride);
+    }
+
+    public async Task<PagedResult<IEnumerable<RideListDto>>> GetRidesAsync(RideFilterDto filter)
+    {
+        var query = _context.Rides.AsNoTracking();
+
+        // Filtros
+        if (filter.Status.HasValue)
+        {
+            query = query.Where(r => r.Status == filter.Status.Value);
+        }
+
+        if (filter.UniversityId.HasValue)
+        {
+            query = query.Where(r => r.UniversityId == filter.UniversityId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Direction))
+        {
+            var directionTrimmed = filter.Direction.Trim().ToLower();
+            query = query.Where(r => r.Direction.ToLower() == directionTrimmed);
+        }
+
+        if (filter.OriginStopPointId.HasValue)
+        {
+            query = query.Where(r => r.OriginStopPointId == filter.OriginStopPointId.Value);
+        }
+
+        if (filter.DestinationStopPointId.HasValue)
+        {
+            query = query.Where(r => r.DestinationStopPointId == filter.DestinationStopPointId.Value);
+        }
+
+        if (filter.DriverId.HasValue)
+        {
+            query = query.Where(r => r.DriverId == filter.DriverId.Value);
+        }
+
+        if (filter.PassengerUserId.HasValue)
+        {
+            query = query.Where(r => r.RidePassengers.Any(rp => rp.UserId == filter.PassengerUserId.Value));
+        }
+
+        if (filter.HasDriver.HasValue)
+        {
+            if (filter.HasDriver.Value)
+                query = query.Where(r => r.DriverId != null);
+            else
+                query = query.Where(r => r.DriverId == null);
+        }
+
+        if (filter.StartDate.HasValue)
+        {
+            query = query.Where(r => r.CreatedAt >= filter.StartDate.Value);
+        }
+
+        if (filter.EndDate.HasValue)
+        {
+            query = query.Where(r => r.CreatedAt <= filter.EndDate.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        {
+            var term = filter.SearchTerm.Trim().ToLower();
+            query = query.Where(r =>
+                (r.Driver != null && (r.Driver.User.FirstName.ToLower().Contains(term) || r.Driver.User.LastName.ToLower().Contains(term))) ||
+                (r.Vehicle != null && r.Vehicle.PlateNumber.ToLower().Contains(term)) ||
+                (r.OriginStopPoint != null && r.OriginStopPoint.Name.ToLower().Contains(term)) ||
+                (r.DestinationStopPoint != null && r.DestinationStopPoint.Name.ToLower().Contains(term))
+            );
+        }
+
+        // Ordenamiento
+        query = (filter.SortBy?.ToLower()) switch
+        {
+            "status" => filter.SortDescending ? query.OrderByDescending(r => r.Status) : query.OrderBy(r => r.Status),
+            "totalprice" => filter.SortDescending ? query.OrderByDescending(r => r.TotalPrice) : query.OrderBy(r => r.TotalPrice),
+            _ => filter.SortDescending ? query.OrderByDescending(r => r.CreatedAt) : query.OrderBy(r => r.CreatedAt)
+        };
+
+        var totalRecords = await query.CountAsync();
+        var pageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+        var pageSize = filter.PageSize < 1 ? 10 : filter.PageSize;
+
+        var rides = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(r => new RideListDto
+            {
+                Id = r.Id,
+                UniversityId = r.UniversityId,
+                UniversityName = r.University.Name,
+                Direction = r.Direction,
                 OriginStopPointId = r.OriginStopPointId,
                 OriginStopPointName = r.OriginStopPoint.Name,
                 DestinationStopPointId = r.DestinationStopPointId,
@@ -27,31 +200,24 @@ public class RideService : IRideService
                 DriverId = r.DriverId,
                 DriverFirstName = r.Driver != null ? r.Driver.User.FirstName : null,
                 DriverLastName = r.Driver != null ? r.Driver.User.LastName : null,
-                DriverArrived = r.DriverArrivedAt != null ? true : false,
+                DriverLicenseNumber = r.Driver != null ? r.Driver.LicenseNumber : null,
+                DriverArrived = r.DriverArrivedAt != null,
                 VehicleId = r.VehicleId,
-                Direction = r.Direction,
+                VehiclePlateNumber = r.Vehicle != null ? r.Vehicle.PlateNumber : null,
+                VehicleBrand = r.Vehicle != null ? r.Vehicle.Brand : null,
+                VehicleModel = r.Vehicle != null ? r.Vehicle.Model : null,
+                VehicleColor = r.Vehicle != null ? r.Vehicle.Color : null,
                 MaxSeats = r.MaxSeats,
                 CurrentSeats = r.CurrentSeats,
+                TotalActivePassengers = r.RidePassengers.Count(rp => rp.Status != RidePassengerStatus.Cancelled),
                 Status = r.Status,
                 StatusChangedAt = r.StatusChangedAt,
-                Passengers = r.RidePassengers.Select(rp => new RidePassengerDto
-                {
-                    UserId = rp.UserId,
-                    FirstName = rp.User.FirstName,
-                    LastName = rp.User.LastName,
-                    PassengerStatus = rp.Status
-                }).ToList(),
+                CreatedAt = r.CreatedAt,
                 TotalPrice = r.TotalPrice,
                 PricePerPassenger = r.CurrentSeats > 0 ? r.TotalPrice / r.CurrentSeats : 0
             })
-            .FirstOrDefaultAsync();
+            .ToListAsync();
 
-
-        if (ride == null)
-            return Result<RideDto>.Fail("Ride no encontrado.");
-
-        return Result<RideDto>.Ok(ride);
+        return PagedResult<IEnumerable<RideListDto>>.Ok(rides, pageNumber, pageSize, totalRecords);
     }
-
-
 }

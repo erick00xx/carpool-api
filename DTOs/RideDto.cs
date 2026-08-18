@@ -2,35 +2,141 @@ using CarpoolApi.Models;
 
 namespace CarpoolApi.DTOs;
 
-public class RideDto
+/// <summary>
+/// DTO optimizado para el listado/resumen de viajes en el panel de administración.
+/// </summary>
+public class RideListDto
 {
     public Guid Id { get; set; }
     public Guid UniversityId { get; set; }
+    public string UniversityName { get; set; } = string.Empty;
+
+    public string Direction { get; set; } = string.Empty; // "ToUniversity" | "FromUniversity"
+
+    // Paraderos resumen
     public Guid OriginStopPointId { get; set; }
     public string OriginStopPointName { get; set; } = string.Empty;
     public Guid? DestinationStopPointId { get; set; }
-    public string? DestinationStopPointName { get; set; } = string.Empty;
+    public string? DestinationStopPointName { get; set; }
+
+    // Conductor resumen
     public Guid? DriverId { get; set; }
     public string? DriverFirstName { get; set; }
     public string? DriverLastName { get; set; }
+    public string? DriverFullName => DriverId.HasValue && (!string.IsNullOrEmpty(DriverFirstName) || !string.IsNullOrEmpty(DriverLastName))
+        ? $"{DriverFirstName} {DriverLastName}".Trim()
+        : null;
+    public string? DriverLicenseNumber { get; set; }
     public bool DriverArrived { get; set; }
+
+    // Vehículo resumen
     public Guid? VehicleId { get; set; }
-    public string Direction { get; set; } = string.Empty;
+    public string? VehiclePlateNumber { get; set; }
+    public string? VehicleBrand { get; set; }
+    public string? VehicleModel { get; set; }
+    public string? VehicleColor { get; set; }
+
+    // Capacidad y Pasajeros
     public int MaxSeats { get; set; }
     public int CurrentSeats { get; set; }
+    public int TotalActivePassengers { get; set; }
+
+    // Estado
     public RideStatus Status { get; set; }
     public string StatusDescription => Status.ToString();
     public DateTime StatusChangedAt { get; set; }
-    public List<RidePassengerDto> Passengers { get; set; } = new List<RidePassengerDto>();
+    public DateTime CreatedAt { get; set; }
+
+    // Precios
     public decimal TotalPrice { get; set; }
     public decimal PricePerPassenger { get; set; }
 }
 
-public class RidePassengerDto
+/// <summary>
+/// DTO completo e integral para la vista de detalle del viaje en el panel de administración.
+/// </summary>
+public class RideDetailDto
 {
+    public Guid Id { get; set; }
+    public Guid UniversityId { get; set; }
+    public string UniversityName { get; set; } = string.Empty;
+
+    public string Direction { get; set; } = string.Empty;
+
+    public int MaxSeats { get; set; }
+    public int CurrentSeats { get; set; }
+
+    public RideStatus Status { get; set; }
+    public string StatusDescription => Status.ToString();
+    public DateTime StatusChangedAt { get; set; }
+    public DateTime? DriverArrivedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
+
+    // Paradero Origen Completo
+    public RideStopPointDto OriginStopPoint { get; set; } = null!;
+
+    // Paradero Destino Completo (Opcional)
+    public RideStopPointDto? DestinationStopPoint { get; set; }
+
+    // Conductor Completo (Opcional)
+    public DriverDetailDto? Driver { get; set; }
+
+    // Vehículo Completo (Opcional)
+    public VehicleDetailDto? Vehicle { get; set; }
+
+    // Pasajeros Lista Completa
+    public List<RidePassengerDetailDto> Passengers { get; set; } = new List<RidePassengerDetailDto>();
+}
+
+public class RideStopPointDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public int RadiusMeters { get; set; }
+    public bool IsPickupPoint { get; set; }
+    public bool IsDropoffPoint { get; set; }
+}
+
+public class DriverDetailDto
+{
+    public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
+    public string FullName => $"{FirstName} {LastName}".Trim();
+    public string Email { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+    public string LicenseNumber { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+}
+
+public class VehicleDetailDto
+{
+    public Guid Id { get; set; }
+    public string PlateNumber { get; set; } = string.Empty;
+    public string Brand { get; set; } = string.Empty;
+    public string Model { get; set; } = string.Empty;
+    public string Color { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+}
+
+public class RidePassengerDetailDto
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string FullName => $"{FirstName} {LastName}".Trim();
+    public string Email { get; set; } = string.Empty;
+    public string? UniversityEmail { get; set; }
+    public string? PhoneNumber { get; set; }
     public RidePassengerStatus PassengerStatus { get; set; }
     public string PassengerStatusDescription => PassengerStatus.ToString();
+    public DateTime JoinedAt { get; set; }
 }
