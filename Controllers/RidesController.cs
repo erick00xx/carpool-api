@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CarpoolApi.DTOs;
 using CarpoolApi.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -43,6 +44,57 @@ public class RidesController : ControllerBase
             }
         };
         return Ok(response);
+    }
+
+    /// <summary>
+    /// App Móvil: Obtiene el listado de historial de viajes del usuario autenticado (pasajero o conductor).
+    /// </summary>
+    [HttpGet("my-history")]
+    [Authorize]
+    [SwaggerOperation(Summary = "App Móvil: Obtiene el listado paginado y simplificado del historial de viajes del usuario autenticado")]
+    public async Task<IActionResult> GetMyRideHistory([FromQuery] UserRideHistoryFilterDto filter)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { error = "Usuario no autenticado." });
+
+        var result = await _rideService.GetUserRideHistoryAsync(userId, filter);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        var response = new
+        {
+            data = result.Value,
+            pagination = new
+            {
+                pageNumber = result.PageNumber,
+                pageSize = result.PageSize,
+                totalRecords = result.TotalRecords,
+                totalPages = result.TotalPages,
+                hasNextPage = result.HasNextPage,
+                hasPreviousPage = result.HasPreviousPage
+            }
+        };
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// App Móvil: Obtiene los detalles de un viaje específico del historial del usuario autenticado.
+    /// </summary>
+    [HttpGet("my-history/{id:guid}")]
+    [Authorize]
+    [SwaggerOperation(Summary = "App Móvil: Obtiene los detalles de un viaje específico del historial del usuario autenticado")]
+    public async Task<IActionResult> GetMyRideHistoryDetail(Guid id)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { error = "Usuario no autenticado." });
+
+        var result = await _rideService.GetUserRideHistoryDetailAsync(userId, id);
+        if (!result.IsSuccess)
+            return NotFound(result.Error);
+
+        return Ok(result.Value);
     }
 
     /// <summary>

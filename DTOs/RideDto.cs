@@ -140,3 +140,91 @@ public class RidePassengerDetailDto
     public string PassengerStatusDescription => PassengerStatus.ToString();
     public DateTime JoinedAt { get; set; }
 }
+
+/// <summary>
+/// Filtros de búsqueda para el historial de viajes del usuario en la app móvil.
+/// </summary>
+public class UserRideHistoryFilterDto
+{
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    
+    /// <summary>
+    /// Filtro opcional por rol en el viaje: "Passenger", "Driver" o null/vacío para ambos.
+    /// </summary>
+    public string? Role { get; set; }
+    
+    /// <summary>
+    /// Filtro opcional por estado del viaje.
+    /// </summary>
+    public RideStatus? Status { get; set; }
+}
+
+/// <summary>
+/// DTO simplificado/resumen del historial de viajes para la app móvil.
+/// </summary>
+public class UserRideHistoryItemDto
+{
+    public Guid Id { get; set; }
+    public Guid UniversityId { get; set; }
+    public string UniversityName { get; set; } = string.Empty;
+    public string Direction { get; set; } = string.Empty;
+
+    public Guid OriginStopPointId { get; set; }
+    public string OriginStopPointName { get; set; } = string.Empty;
+    public Guid? DestinationStopPointId { get; set; }
+    public string? DestinationStopPointName { get; set; }
+
+    public string UserRole { get; set; } = string.Empty; // "Driver" | "Passenger"
+    public RidePassengerStatus? PassengerStatus { get; set; }
+    public string? PassengerStatusDescription => PassengerStatus?.ToString();
+
+    public Guid? DriverId { get; set; }
+    public string? DriverFullName { get; set; }
+
+    public string? VehicleInfo { get; set; }
+
+    public int MaxSeats { get; set; }
+    public int CurrentSeats { get; set; }
+    public RideStatus Status { get; set; }
+    public string StatusDescription => Status.ToString();
+
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
+    public DateTime StatusChangedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// DTO detallado del historial de un viaje específico para la app móvil.
+/// </summary>
+public class UserRideHistoryDetailDto
+{
+    public Guid Id { get; set; }
+    public Guid UniversityId { get; set; }
+    public string UniversityName { get; set; } = string.Empty;
+    public string Direction { get; set; } = string.Empty;
+    public string UserRole { get; set; } = string.Empty; // "Driver" | "Passenger"
+    public RidePassengerStatus? PassengerStatus { get; set; }
+    public string? PassengerStatusDescription => PassengerStatus?.ToString();
+
+    public int MaxSeats { get; set; }
+    public int CurrentSeats { get; set; }
+
+    public RideStatus Status { get; set; }
+    public string StatusDescription => Status.ToString();
+    public DateTime StatusChangedAt { get; set; }
+    public DateTime? DriverArrivedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public decimal TotalPrice { get; set; }
+    public decimal PricePerPassenger { get; set; }
+
+    public RideStopPointDto OriginStopPoint { get; set; } = null!;
+    public RideStopPointDto? DestinationStopPoint { get; set; }
+
+    public DriverDetailDto? Driver { get; set; }
+    public VehicleDetailDto? Vehicle { get; set; }
+
+    public List<RidePassengerDetailDto> Passengers { get; set; } = new List<RidePassengerDetailDto>();
+}
