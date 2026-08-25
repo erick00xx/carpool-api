@@ -210,6 +210,52 @@ namespace CarpoolApi.Migrations
                     b.ToTable("RidePassengers");
                 });
 
+            modelBuilder.Entity("CarpoolApi.Models.RideRating", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EvaluatorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RideId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TargetUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvaluatorUserId");
+
+                    b.HasIndex("TargetUserId");
+
+                    b.HasIndex("RideId", "EvaluatorUserId", "TargetUserId")
+                        .IsUnique();
+
+                    b.ToTable("RideRatings");
+                });
+
             modelBuilder.Entity("CarpoolApi.Models.RouteFare", b =>
                 {
                     b.Property<Guid>("Id")
@@ -531,6 +577,33 @@ namespace CarpoolApi.Migrations
                     b.Navigation("Ride");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.RideRating", b =>
+                {
+                    b.HasOne("CarpoolApi.Models.User", "EvaluatorUser")
+                        .WithMany()
+                        .HasForeignKey("EvaluatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarpoolApi.Models.Ride", "Ride")
+                        .WithMany()
+                        .HasForeignKey("RideId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CarpoolApi.Models.User", "TargetUser")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EvaluatorUser");
+
+                    b.Navigation("Ride");
+
+                    b.Navigation("TargetUser");
                 });
 
             modelBuilder.Entity("CarpoolApi.Models.RouteFare", b =>

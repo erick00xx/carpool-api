@@ -12,11 +12,13 @@ public class RideSearchService : IRideSearchService
 {
     private readonly ApplicationDbContext _context;
     private readonly IHubContext<RideHub> _hubContext;
+    private readonly IRatingService _ratingService;
 
-    public RideSearchService(ApplicationDbContext context, IHubContext<RideHub> hubContext)
+    public RideSearchService(ApplicationDbContext context, IHubContext<RideHub> hubContext, IRatingService ratingService)
     {
         _context = context;
         _hubContext = hubContext;
+        _ratingService = ratingService;
     }
     public async Task<Result<RideSearchResponse>> SearchRidesAsync(RideSearchDto request, Guid userId, Guid universityId)
     {
@@ -290,11 +292,15 @@ public class RideSearchService : IRideSearchService
             .OrderBy(x => x.Distance)
             .ToList();
 
+        var delaySeconds = await _ratingService.GetDriverSearchDelaySecondsAsync(userId);
+        var minAllowedStatusTime = DateTime.UtcNow.AddSeconds(-delaySeconds);
+
         var nearbyRides = await _context.Rides
             .AsNoTracking()
             .Where(r => r.Status == RideStatus.SearchingDriver
                 && nearestStopPoint.Select(nsp => nsp.StopPoint.Id)
-                    .Contains(r.OriginStopPointId))
+                    .Contains(r.OriginStopPointId)
+                && (delaySeconds == 0 || r.StatusChangedAt <= minAllowedStatusTime))
             .ToListAsync();
 
         var result = nearbyRides.Select(r => new RidesNearbyResponse

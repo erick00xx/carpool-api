@@ -94,4 +94,19 @@ public class UsersController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    [HttpDelete("{id}")]
+    [SwaggerOperation(Summary = "Borra un usuario y todas sus entidades relacionadas (solo para desarrollo)")]
+    public async Task<IActionResult> DeleteUser(Guid id)
+    {
+        var result = await _userService.DeleteUserAsync(id);
+        if (!result.IsSuccess)
+        {
+            if (result.Error == "User not found")
+                return NotFound(result.Error);
+            return BadRequest(result.Error);
+        }
+
+        return Ok(new { message = "Usuario y todas sus entidades relacionadas han sido eliminados correctamente." });
+    }
 }

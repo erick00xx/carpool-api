@@ -48,6 +48,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUniversityService, UniversityService>();
 builder.Services.AddScoped<IStopPointService, StopPointService>();
 builder.Services.AddScoped<IRideService, RideService>();
+builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<IRideSearchService, RideSearchService>();
 builder.Services.AddScoped<IRouteFareService, RouteFareService>();
 
