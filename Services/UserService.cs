@@ -121,6 +121,84 @@ public class UserService : IUserService
         return Result<bool>.Ok(true);
     }
 
+    public async Task<Result<bool>> DeleteUserAsync(Guid id)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
+        if (user == null)
+            return Result<bool>.Fail("User not found");
+
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            // 1. Obtain driver IDs for this user
+            var driverIds = await _context.Drivers
+                .Where(d => d.UserId == id)
+                .Select(d => d.Id)
+                .ToListAsync();
+
+            // 2. Obtain ride IDs created by these drivers
+            var rideIds = await _context.Rides
+                .Where(r => r.DriverId.HasValue && driverIds.Contains(r.DriverId.Value))
+                .Select(r => r.Id)
+                .ToListAsync();
+
+            // 3. Delete PasswordResetTokens for the user
+            var resetTokens = await _context.PasswordResetTokens
+                .Where(prt => prt.UserId == id)
+                .ToListAsync();
+            _context.PasswordResetTokens.RemoveRange(resetTokens);
+
+            // 4. Delete RideRatings where user is evaluator, target, or rating is for user's rides
+            var ratings = await _context.RideRatings
+                .Where(rr => rr.EvaluatorUserId == id || rr.TargetUserId == id || rideIds.Contains(rr.RideId))
+                .ToListAsync();
+            _context.RideRatings.RemoveRange(ratings);
+
+            // 5. Delete RidePassengers where user is passenger or passenger is in user's rides
+            var passengers = await _context.RidePassengers
+                .Where(rp => rp.UserId == id || rideIds.Contains(rp.RideId))
+                .ToListAsync();
+            _context.RidePassengers.RemoveRange(passengers);
+
+            // 6. Delete Rides created by user's drivers
+            if (rideIds.Count > 0)
+            {
+                var rides = await _context.Rides
+                    .Where(r => rideIds.Contains(r.Id))
+                    .ToListAsync();
+                _context.Rides.RemoveRange(rides);
+            }
+
+            // 7. Delete Vehicles of user's drivers
+            if (driverIds.Count > 0)
+            {
+                var vehicles = await _context.Vehicles
+                    .Where(v => driverIds.Contains(v.DriverId))
+                    .ToListAsync();
+                _context.Vehicles.RemoveRange(vehicles);
+
+                // 8. Delete Drivers
+                var drivers = await _context.Drivers
+                    .Where(d => driverIds.Contains(d.Id))
+                    .ToListAsync();
+                _context.Drivers.RemoveRange(drivers);
+            }
+
+            // 9. Delete User
+            _context.Users.Remove(user);
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return Result<bool>.Ok(true);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return Result<bool>.Fail($"Error deleting user: {ex.Message}");
+        }
+    }
+
     private static UsersDto MapToDto(User user)
     {
         return new UsersDto

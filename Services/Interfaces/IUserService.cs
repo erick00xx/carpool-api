@@ -9,4 +9,5 @@ public interface IUserService
     Task<Result<UserDto>> GetUserByIdAsync(Guid id);
     Task<Result<bool>> CreateUserAsync(CreateUserDto createUserDto);
     Task<Result<bool>> UpdateUserAsync(Guid id, UpdateUserDto updateUserDto);
+    Task<Result<bool>> DeleteUserAsync(Guid id);
 }
