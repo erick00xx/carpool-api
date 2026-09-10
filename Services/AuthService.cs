@@ -25,7 +25,7 @@ public class AuthService : IAuthService
 
     public async Task<Result<TokenResponseDto>> LoginAsync(LoginDto loginDto)
     {
-        var user = await _context.Set<Models.User>().FirstOrDefaultAsync(u => u.Email == loginDto.Email);
+        var user = await _context.Set<Models.User>().FirstOrDefaultAsync(u => (u.Email != null && u.Email == loginDto.Email) || (u.Dni != null && u.Dni == loginDto.Email));
 
         if (user == null)
         //MENSAHES DE ERROR EN ESPAÑOL

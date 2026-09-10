@@ -25,6 +25,9 @@ public class User : BaseEntity
     public bool IsDriver { get; set; }
 
     [MaxLength(20)]
+    public string? Dni { get; set; }
+
+    [MaxLength(20)]
     public string? PhoneNumber { get; set; }
     public DateTime? LastLoginAt { get; set; }
 

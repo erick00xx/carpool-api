@@ -19,10 +19,15 @@ public class ApplicationDbContext : DbContext
     public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
     public DbSet<RouteFare> RouteFares { get; set; }
     public DbSet<RideRating> RideRatings { get; set; }
+    public DbSet<Agreement> Agreements { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Dni)
+            .IsUnique(false);
 
         modelBuilder.Entity<RidePassenger>()
             .HasIndex(rp => new { rp.UserId, rp.RideId })

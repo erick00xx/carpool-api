@@ -22,10 +22,48 @@ namespace CarpoolApi.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CarpoolApi.Models.Agreement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Agreements");
+                });
+
             modelBuilder.Entity("CarpoolApi.Models.Driver", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AgreementId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -52,6 +90,8 @@ namespace CarpoolApi.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AgreementId");
 
                     b.HasIndex("UserId");
 
@@ -392,6 +432,10 @@ namespace CarpoolApi.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Dni")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -444,6 +488,8 @@ namespace CarpoolApi.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Dni");
 
                     b.HasIndex("UniversityId");
 
@@ -503,11 +549,17 @@ namespace CarpoolApi.Migrations
 
             modelBuilder.Entity("CarpoolApi.Models.Driver", b =>
                 {
+                    b.HasOne("CarpoolApi.Models.Agreement", "Agreement")
+                        .WithMany("Drivers")
+                        .HasForeignKey("AgreementId");
+
                     b.HasOne("CarpoolApi.Models.User", "User")
                         .WithMany("Drivers")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Agreement");
 
                     b.Navigation("User");
                 });
@@ -652,6 +704,11 @@ namespace CarpoolApi.Migrations
                         .IsRequired();
 
                     b.Navigation("Driver");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.Agreement", b =>
+                {
+                    b.Navigation("Drivers");
                 });
 
             modelBuilder.Entity("CarpoolApi.Models.Driver", b =>

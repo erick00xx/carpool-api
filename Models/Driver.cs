@@ -11,8 +11,13 @@ public class Driver : BaseEntity
     [MaxLength(20)]
     public string LicenseNumber { get; set; } = string.Empty;
 
+    public Guid? AgreementId { get; set; }
+
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
+
+    [ForeignKey(nameof(AgreementId))]
+    public Agreement? Agreement { get; set; }
 
     public ICollection<Vehicle> Vehicles { get; set; } = new List<Vehicle>();
     public ICollection<Ride> Rides { get; set; } = new List<Ride>();
