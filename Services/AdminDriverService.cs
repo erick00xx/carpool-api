@@ -11,10 +11,12 @@ namespace CarpoolApi.Services;
 public class AdminDriverService : IAdminDriverService
 {
     private readonly ApplicationDbContext _context;
+    private readonly IJsonPeService _jsonPeService;
 
-    public AdminDriverService(ApplicationDbContext context)
+    public AdminDriverService(ApplicationDbContext context, IJsonPeService jsonPeService)
     {
         _context = context;
+        _jsonPeService = jsonPeService;
     }
 
     public async Task<Result<AdminDriverCredentialDto>> RegisterSingleDriverAsync(AdminRegisterDriverDto dto)
@@ -31,6 +33,32 @@ public class AdminDriverService : IAdminDriverService
             if (!agreementExists)
                 return Result<AdminDriverCredentialDto>.Fail("El convenio especificado no existe o no está activo.");
         }
+
+        // Validar licencia de conducir en MTC mediante json.pe
+        var licenseValidation = await _jsonPeService.ValidarLicenciaConducirAsync(dto.Dni.Trim());
+        if (!licenseValidation.IsValid)
+            return Result<AdminDriverCredentialDto>.Fail(licenseValidation.ErrorMessage ?? "[Validación json.pe]: Licencia de conducir no válida o no vigente.");
+
+        var plateNumber = dto.PlateNumber.Trim().ToUpper();
+        if (string.IsNullOrWhiteSpace(plateNumber))
+            return Result<AdminDriverCredentialDto>.Fail("La placa del vehículo es obligatoria.");
+
+        // Validar placa vehicular en SUNARP mediante json.pe
+        var placaResult = await _jsonPeService.ConsultarPlacaAsync(plateNumber);
+        if (!placaResult.IsSuccess)
+            return Result<AdminDriverCredentialDto>.Fail(placaResult.Error ?? "[Validación json.pe]: Placa vehicular no válida o no registrada en SUNARP.");
+
+        var plateExists = await _context.Vehicles.AnyAsync(v => v.PlateNumber == plateNumber && v.IsActive);
+        if (plateExists)
+            return Result<AdminDriverCredentialDto>.Fail("El vehículo con esa placa ya se encuentra registrado en el sistema.");
+
+        var finalLicenseNumber = !string.IsNullOrWhiteSpace(licenseValidation.LicenseNumber)
+            ? licenseValidation.LicenseNumber
+            : dto.LicenseNumber.Trim();
+
+        var brand = !string.IsNullOrWhiteSpace(placaResult.Value?.Marca) ? placaResult.Value.Marca : dto.Brand.Trim();
+        var model = !string.IsNullOrWhiteSpace(placaResult.Value?.Modelo) ? placaResult.Value.Modelo : dto.Model.Trim();
+        var color = !string.IsNullOrWhiteSpace(placaResult.Value?.Color) ? placaResult.Value.Color : dto.Color.Trim();
 
         // Generar clave aleatoria simple de 6 caracteres (Ej: Rx4928)
         var tempPassword = GenerateSimplePassword();
@@ -59,7 +87,7 @@ public class AdminDriverService : IAdminDriverService
             var driver = new Driver
             {
                 UserId = user.Id,
-                LicenseNumber = dto.LicenseNumber.Trim(),
+                LicenseNumber = finalLicenseNumber,
                 AgreementId = dto.AgreementId,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
@@ -71,10 +99,10 @@ public class AdminDriverService : IAdminDriverService
             var vehicle = new Vehicle
             {
                 DriverId = driver.Id,
-                PlateNumber = dto.PlateNumber.Trim(),
-                Brand = dto.Brand.Trim(),
-                Model = dto.Model.Trim(),
-                Color = dto.Color.Trim(),
+                PlateNumber = plateNumber,
+                Brand = brand,
+                Model = model,
+                Color = color,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
@@ -157,6 +185,21 @@ public class AdminDriverService : IAdminDriverService
 
         result.TotalProcessed = lines.Count - startRow;
 
+        string? agreementName = null;
+        if (agreementId.HasValue)
+        {
+            agreementName = await _context.Agreements
+                .Where(a => a.Id == agreementId.Value)
+                .Select(a => a.Name)
+                .FirstOrDefaultAsync();
+        }
+
+        var pendingRecords = new List<(int RowIndex, AdminRegisterDriverDto Dto, string LicenseNumber, string Brand, string Model, string Color, string TempPassword, string PasswordHash)>();
+        var seenDnis = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenPlates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // FASE 1: Validación previa de todas las filas (sin escribir nada en la base de datos)
         for (int i = startRow; i < lines.Count; i++)
         {
             var rowIndex = i + 1;
@@ -168,11 +211,10 @@ public class AdminDriverService : IAdminDriverService
 
             if (parts.Length < 9)
             {
-                result.FailedCount++;
                 result.Errors.Add(new DriverValidationErrorDto
                 {
                     RowIndex = rowIndex,
-                    ErrorMessage = $"Formato de fila inválido. Se requieren 9 columnas (Nombres, Apellidos, Correo, DNI, Licencia, Placa, Marca, Modelo, Color)."
+                    ErrorMessage = "Formato de fila inválido. Se requieren 9 columnas (Nombres, Apellidos, Correo, DNI, Licencia, Placa, Marca, Modelo, Color)."
                 });
                 continue;
             }
@@ -184,34 +226,212 @@ public class AdminDriverService : IAdminDriverService
                 Email = parts[2],
                 Dni = parts[3],
                 LicenseNumber = parts[4],
-                PlateNumber = parts[5],
+                PlateNumber = parts[5].ToUpper(),
                 Brand = parts[6],
                 Model = parts[7],
                 Color = parts[8],
                 AgreementId = agreementId
             };
 
-            var registerResult = await RegisterSingleDriverAsync(singleDto);
+            var fullName = $"{singleDto.FirstName} {singleDto.LastName}".Trim();
 
-            if (registerResult.IsSuccess)
+            // Validaciones básicas de campos vacíos
+            if (string.IsNullOrWhiteSpace(singleDto.Dni))
             {
-                result.SuccessfulCount++;
-                result.Credentials.Add(registerResult.Value);
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, FullName = fullName, ErrorMessage = "El DNI es obligatorio." });
+                continue;
             }
-            else
+
+            if (string.IsNullOrWhiteSpace(singleDto.Email))
             {
-                result.FailedCount++;
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "El correo electrónico es obligatorio." });
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(singleDto.PlateNumber))
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "La placa del vehículo es obligatoria." });
+                continue;
+            }
+
+            // Validar unicidad dentro del mismo archivo
+            if (!seenDnis.Add(singleDto.Dni))
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "DNI duplicado dentro del mismo archivo." });
+                continue;
+            }
+
+            if (!seenEmails.Add(singleDto.Email))
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "Correo electrónico duplicado dentro del mismo archivo." });
+                continue;
+            }
+
+            if (!seenPlates.Add(singleDto.PlateNumber))
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "Placa vehicular duplicada dentro del mismo archivo." });
+                continue;
+            }
+
+            // Validar si ya existe en la base de datos
+            var dniExists = await _context.Users.AnyAsync(u => u.Dni == singleDto.Dni);
+            if (dniExists)
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "El DNI ya se encuentra registrado en el sistema." });
+                continue;
+            }
+
+            var emailExists = await _context.Users.AnyAsync(u => u.Email.ToLower() == singleDto.Email.ToLower());
+            if (emailExists)
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "El correo ya se encuentra registrado en el sistema." });
+                continue;
+            }
+
+            var plateExists = await _context.Vehicles.AnyAsync(v => v.PlateNumber == singleDto.PlateNumber && v.IsActive);
+            if (plateExists)
+            {
+                result.Errors.Add(new DriverValidationErrorDto { RowIndex = rowIndex, Dni = singleDto.Dni, FullName = fullName, ErrorMessage = "El vehículo con esa placa ya se encuentra registrado en el sistema." });
+                continue;
+            }
+
+            // Validar licencia de conducir en MTC mediante json.pe
+            var licenseValidation = await _jsonPeService.ValidarLicenciaConducirAsync(singleDto.Dni);
+            if (!licenseValidation.IsValid)
+            {
                 result.Errors.Add(new DriverValidationErrorDto
                 {
                     RowIndex = rowIndex,
                     Dni = singleDto.Dni,
-                    FullName = $"{singleDto.FirstName} {singleDto.LastName}".Trim(),
-                    ErrorMessage = registerResult.Error
+                    FullName = fullName,
+                    ErrorMessage = licenseValidation.ErrorMessage ?? "[Validación json.pe]: Licencia de conducir no válida o no vigente."
                 });
+                continue;
             }
+
+            // Validar placa vehicular en SUNARP mediante json.pe
+            var placaResult = await _jsonPeService.ConsultarPlacaAsync(singleDto.PlateNumber);
+            if (!placaResult.IsSuccess)
+            {
+                result.Errors.Add(new DriverValidationErrorDto
+                {
+                    RowIndex = rowIndex,
+                    Dni = singleDto.Dni,
+                    FullName = fullName,
+                    ErrorMessage = placaResult.Error ?? "[Validación json.pe]: Placa vehicular no válida o no registrada en SUNARP."
+                });
+                continue;
+            }
+
+            var finalLicenseNumber = !string.IsNullOrWhiteSpace(licenseValidation.LicenseNumber)
+                ? licenseValidation.LicenseNumber
+                : singleDto.LicenseNumber.Trim();
+
+            var brand = !string.IsNullOrWhiteSpace(placaResult.Value?.Marca) ? placaResult.Value.Marca : singleDto.Brand.Trim();
+            var model = !string.IsNullOrWhiteSpace(placaResult.Value?.Modelo) ? placaResult.Value.Modelo : singleDto.Model.Trim();
+            var color = !string.IsNullOrWhiteSpace(placaResult.Value?.Color) ? placaResult.Value.Color : singleDto.Color.Trim();
+
+            var tempPassword = GenerateSimplePassword();
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword(tempPassword);
+
+            pendingRecords.Add((rowIndex, singleDto, finalLicenseNumber, brand, model, color, tempPassword, passwordHash));
         }
 
-        return Result<BulkDriverRegistrationResultDto>.Ok(result);
+        // FASE 2: Política 'Todo o Nada'
+        // Si hay al menos un error en el archivo, se cancela todo y NO se registra ningún conductor
+        if (result.Errors.Count > 0)
+        {
+            result.IsSuccess = false;
+            result.Message = $"Operación 'Todo o Nada': Se detectaron {result.Errors.Count} error(es) en el archivo. Ningún conductor fue registrado. Revisa la lista de errores para corregirlos.";
+            result.FailedCount = result.Errors.Count;
+            result.SuccessfulCount = 0;
+            result.Credentials = new List<AdminDriverCredentialDto>();
+
+            return Result<BulkDriverRegistrationResultDto>.Ok(result);
+        }
+
+        // FASE 3: Si no hubo ningún error, guardamos todos los conductores en una sola transacción atómica
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            foreach (var item in pendingRecords)
+            {
+                var user = new User
+                {
+                    FirstName = item.Dto.FirstName.Trim(),
+                    LastName = item.Dto.LastName.Trim(),
+                    Email = item.Dto.Email.Trim(),
+                    Dni = item.Dto.Dni.Trim(),
+                    PasswordHash = item.PasswordHash,
+                    IsDriver = true,
+                    UniversityId = null,
+                    IsActive = true,
+                    IsEmailVerified = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Users.Add(user);
+                await _context.SaveChangesAsync();
+
+                var driver = new Driver
+                {
+                    UserId = user.Id,
+                    LicenseNumber = item.LicenseNumber,
+                    AgreementId = agreementId,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Drivers.Add(driver);
+                await _context.SaveChangesAsync();
+
+                var vehicle = new Vehicle
+                {
+                    DriverId = driver.Id,
+                    PlateNumber = item.Dto.PlateNumber,
+                    Brand = item.Brand,
+                    Model = item.Model,
+                    Color = item.Color,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Vehicles.Add(vehicle);
+                await _context.SaveChangesAsync();
+
+                result.Credentials.Add(new AdminDriverCredentialDto
+                {
+                    UserId = user.Id,
+                    DriverId = driver.Id,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Dni = user.Dni,
+                    Email = user.Email,
+                    TempPassword = item.TempPassword,
+                    LicenseNumber = driver.LicenseNumber,
+                    VehiclePlate = vehicle.PlateNumber,
+                    VehicleInfo = $"{vehicle.Brand} {vehicle.Model} ({vehicle.Color})",
+                    AgreementId = agreementId,
+                    AgreementName = agreementName,
+                    IsStudentDriver = false,
+                    CreatedAt = user.CreatedAt
+                });
+            }
+
+            await transaction.CommitAsync();
+
+            result.IsSuccess = true;
+            result.Message = $"Operación 'Todo o Nada' exitosa. Se registraron {pendingRecords.Count} conductores satisfactoriamente.";
+            result.SuccessfulCount = pendingRecords.Count;
+            result.FailedCount = 0;
+
+            return Result<BulkDriverRegistrationResultDto>.Ok(result);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return Result<BulkDriverRegistrationResultDto>.Fail($"Error al guardar los registros masivos: {ex.Message}");
+        }
     }
 
     public async Task<PagedResult<IEnumerable<AdminDriverCredentialDto>>> GetDriverCredentialsAsync(DriverCredentialFilterDto filter)

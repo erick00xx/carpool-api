@@ -42,7 +42,10 @@ public class AdminDriversController : ControllerBase
     {
         var result = await _adminDriverService.RegisterBulkDriversAsync(file, agreementId);
         if (!result.IsSuccess)
-            return BadRequest(result.Error);
+            return BadRequest(new { error = result.Error });
+
+        if (!result.Value.IsSuccess)
+            return BadRequest(result.Value);
 
         return Ok(result.Value);
     }

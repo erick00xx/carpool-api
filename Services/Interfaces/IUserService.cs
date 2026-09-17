@@ -10,4 +10,5 @@ public interface IUserService
     Task<Result<bool>> CreateUserAsync(CreateUserDto createUserDto);
     Task<Result<bool>> UpdateUserAsync(Guid id, UpdateUserDto updateUserDto);
     Task<Result<bool>> DeleteUserAsync(Guid id);
+    Task<Result<BecomeDriverResponseDto>> BecomeDriverAsync(Guid userId, BecomeDriverDto dto);
 }

@@ -51,6 +51,9 @@ builder.Services.AddScoped<IRideService, RideService>();
 builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<IRideSearchService, RideSearchService>();
 builder.Services.AddScoped<IRouteFareService, RouteFareService>();
+builder.Services.AddScoped<IAgreementService, AgreementService>();
+builder.Services.AddScoped<IAdminDriverService, AdminDriverService>();
+builder.Services.AddHttpClient<IJsonPeService, JsonPeService>();
 
 //Add CORS policy
 // NOTA: SignalR con WebSockets require que el origen sea explícito si usas AllowCredentials.

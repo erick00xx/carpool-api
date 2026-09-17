@@ -109,4 +109,23 @@ public class UsersController : ControllerBase
 
         return Ok(new { message = "Usuario y todas sus entidades relacionadas han sido eliminados correctamente." });
     }
+
+    /// <summary>
+    /// Permite al usuario autenticado solicitar ser conductor, validando su licencia de conducir ante el MTC vía json.pe.
+    /// </summary>
+    [HttpPost("become-driver")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Permite a un usuario autenticado postular/activar su perfil de conductor validando su licencia vía json.pe")]
+    public async Task<IActionResult> BecomeDriver([FromBody] BecomeDriverDto dto)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { error = "Usuario no autenticado." });
+
+        var result = await _userService.BecomeDriverAsync(userId, dto);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
 }

@@ -73,6 +73,8 @@ public class DriverValidationErrorDto
 
 public class BulkDriverRegistrationResultDto
 {
+    public bool IsSuccess { get; set; }
+    public string Message { get; set; } = string.Empty;
     public int TotalProcessed { get; set; }
     public int SuccessfulCount { get; set; }
     public int FailedCount { get; set; }

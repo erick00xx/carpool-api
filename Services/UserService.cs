@@ -9,10 +9,12 @@ namespace CarpoolApi.Services;
 public class UserService : IUserService
 {
     private readonly ApplicationDbContext _context;
+    private readonly IJsonPeService _jsonPeService;
 
-    public UserService(ApplicationDbContext context)
+    public UserService(ApplicationDbContext context, IJsonPeService jsonPeService)
     {
         _context = context;
+        _jsonPeService = jsonPeService;
     }
 
     public async Task<PagedResult<IEnumerable<UsersDto>>> GetUsersAsync(
@@ -196,6 +198,101 @@ public class UserService : IUserService
         {
             await transaction.RollbackAsync();
             return Result<bool>.Fail($"Error deleting user: {ex.Message}");
+        }
+    }
+
+    public async Task<Result<BecomeDriverResponseDto>> BecomeDriverAsync(Guid userId, BecomeDriverDto dto)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null)
+            return Result<BecomeDriverResponseDto>.Fail("Usuario no encontrado.");
+
+        if (user.IsDriver)
+            return Result<BecomeDriverResponseDto>.Fail("El usuario ya se encuentra registrado como conductor.");
+
+        var dniToValidate = !string.IsNullOrWhiteSpace(dto.Dni) ? dto.Dni.Trim() : user.Dni?.Trim();
+        if (string.IsNullOrWhiteSpace(dniToValidate))
+            return Result<BecomeDriverResponseDto>.Fail("Debes proporcionar un número de DNI válido para verificar tu licencia.");
+
+        // Validar licencia de conducir en MTC vía json.pe
+        var licenseValidation = await _jsonPeService.ValidarLicenciaConducirAsync(dniToValidate);
+        if (!licenseValidation.IsValid)
+            return Result<BecomeDriverResponseDto>.Fail(licenseValidation.ErrorMessage ?? "[Validación json.pe]: Licencia de conducir no válida.");
+
+        var plateNumber = dto.PlateNumber.Trim().ToUpper();
+        if (string.IsNullOrWhiteSpace(plateNumber))
+            return Result<BecomeDriverResponseDto>.Fail("La placa del vehículo es obligatoria.");
+
+        // Validar placa vehicular en SUNARP vía json.pe
+        var placaResult = await _jsonPeService.ConsultarPlacaAsync(plateNumber);
+        if (!placaResult.IsSuccess)
+            return Result<BecomeDriverResponseDto>.Fail(placaResult.Error ?? "[Validación json.pe]: Placa vehicular no válida o no registrada en SUNARP.");
+
+        var plateExists = await _context.Vehicles.AnyAsync(v => v.PlateNumber == plateNumber && v.IsActive);
+        if (plateExists)
+            return Result<BecomeDriverResponseDto>.Fail("El vehículo con esa placa ya se encuentra registrado en el sistema.");
+
+        var brand = !string.IsNullOrWhiteSpace(placaResult.Value?.Marca) ? placaResult.Value.Marca : dto.Brand.Trim();
+        var model = !string.IsNullOrWhiteSpace(placaResult.Value?.Modelo) ? placaResult.Value.Modelo : dto.Model.Trim();
+        var color = !string.IsNullOrWhiteSpace(placaResult.Value?.Color) ? placaResult.Value.Color : dto.Color.Trim();
+
+        var licenseNumber = !string.IsNullOrWhiteSpace(licenseValidation.LicenseNumber)
+            ? licenseValidation.LicenseNumber
+            : $"Q{dniToValidate}";
+
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            user.IsDriver = true;
+            user.Dni = dniToValidate;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var driver = new Driver
+            {
+                UserId = user.Id,
+                LicenseNumber = licenseNumber,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.Drivers.Add(driver);
+            await _context.SaveChangesAsync();
+
+            var vehicle = new Vehicle
+            {
+                DriverId = driver.Id,
+                PlateNumber = plateNumber,
+                Brand = brand,
+                Model = model,
+                Color = color,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.Vehicles.Add(vehicle);
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            var response = new BecomeDriverResponseDto
+            {
+                UserId = user.Id,
+                DriverId = driver.Id,
+                VehicleId = vehicle.Id,
+                FullName = $"{user.FirstName} {user.LastName}".Trim(),
+                Dni = user.Dni,
+                LicenseNumber = driver.LicenseNumber,
+                LicenseCategory = licenseValidation.Category ?? string.Empty,
+                LicenseExpirationDate = licenseValidation.ExpirationDate ?? string.Empty,
+                PlateNumber = vehicle.PlateNumber,
+                VehicleInfo = $"{vehicle.Brand} {vehicle.Model} ({vehicle.Color})",
+                Message = "¡Felicidades! Tu licencia fue verificada exitosamente y ahora eres conductor activo."
+            };
+
+            return Result<BecomeDriverResponseDto>.Ok(response);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return Result<BecomeDriverResponseDto>.Fail($"Error al activar perfil de conductor: {ex.Message}");
         }
     }
 
