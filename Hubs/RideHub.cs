@@ -81,4 +81,25 @@ public class RideHub : Hub
     /// Nombre de grupo estándar para un ride. Centralizado aquí para consistencia.
     /// </summary>
     public static string GetRideGroupName(Guid rideId) => $"ride:{rideId}";
+
+    /// <summary>
+    /// Nombre de grupo estándar para un viaje universitario colaborativo (CampusTrip).
+    /// </summary>
+    public static string GetCampusTripGroupName(Guid tripId) => $"campustrip:{tripId}";
+
+    public async Task JoinCampusTripGroup(Guid tripId)
+    {
+        var groupName = GetCampusTripGroupName(tripId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Usuario {userId} se unió al grupo colaborativo {groupName}.");
+    }
+
+    public async Task LeaveCampusTripGroup(Guid tripId)
+    {
+        var groupName = GetCampusTripGroupName(tripId);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, groupName);
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Usuario {userId} salió del grupo colaborativo {groupName}.");
+    }
 }

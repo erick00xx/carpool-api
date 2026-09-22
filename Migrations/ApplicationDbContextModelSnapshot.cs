@@ -57,6 +57,158 @@ namespace CarpoolApi.Migrations
                     b.ToTable("Agreements");
                 });
 
+            modelBuilder.Entity("CarpoolApi.Models.CampusTrip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AvailableSeats")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DestinationAddress")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<double?>("DestinationLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("DestinationLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("DriverUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("OriginLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("OriginLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("OriginReference")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("RouteNotes")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalSeats")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UniversityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverUserId");
+
+                    b.HasIndex("UniversityId");
+
+                    b.HasIndex("VehicleId");
+
+                    b.ToTable("CampusTrips");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.CampusTripPassenger", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CampusTripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("DropoffReference")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("PassengerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PickupReference")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UniversityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampusTripId");
+
+                    b.HasIndex("PassengerUserId");
+
+                    b.HasIndex("UniversityId");
+
+                    b.ToTable("CampusTripPassengers");
+                });
+
             modelBuilder.Entity("CarpoolApi.Models.Driver", b =>
                 {
                     b.Property<Guid>("Id")
@@ -547,6 +699,56 @@ namespace CarpoolApi.Migrations
                     b.ToTable("Vehicles");
                 });
 
+            modelBuilder.Entity("CarpoolApi.Models.CampusTrip", b =>
+                {
+                    b.HasOne("CarpoolApi.Models.User", "DriverUser")
+                        .WithMany()
+                        .HasForeignKey("DriverUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CarpoolApi.Models.University", "University")
+                        .WithMany()
+                        .HasForeignKey("UniversityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarpoolApi.Models.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId");
+
+                    b.Navigation("DriverUser");
+
+                    b.Navigation("University");
+
+                    b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.CampusTripPassenger", b =>
+                {
+                    b.HasOne("CarpoolApi.Models.CampusTrip", "CampusTrip")
+                        .WithMany("Passengers")
+                        .HasForeignKey("CampusTripId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CarpoolApi.Models.User", "PassengerUser")
+                        .WithMany()
+                        .HasForeignKey("PassengerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CarpoolApi.Models.University", "University")
+                        .WithMany()
+                        .HasForeignKey("UniversityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CampusTrip");
+
+                    b.Navigation("PassengerUser");
+
+                    b.Navigation("University");
+                });
+
             modelBuilder.Entity("CarpoolApi.Models.Driver", b =>
                 {
                     b.HasOne("CarpoolApi.Models.Agreement", "Agreement")
@@ -709,6 +911,11 @@ namespace CarpoolApi.Migrations
             modelBuilder.Entity("CarpoolApi.Models.Agreement", b =>
                 {
                     b.Navigation("Drivers");
+                });
+
+            modelBuilder.Entity("CarpoolApi.Models.CampusTrip", b =>
+                {
+                    b.Navigation("Passengers");
                 });
 
             modelBuilder.Entity("CarpoolApi.Models.Driver", b =>

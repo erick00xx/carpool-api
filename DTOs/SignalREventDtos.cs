@@ -164,4 +164,98 @@ public class RideCompletedEvent
     public decimal PricePerPassenger { get; set; }
 }
 
+// =========================================================================
+// EVENTOS SIGNALR PARA MOVILIDAD UNIVERSITARIA COLABORATIVA (CAMPUS TRIPS)
+// =========================================================================
+
+/// <summary>
+/// Emitido cuando un pasajero solicita unirse a un viaje de salida (FromUniversity).
+/// </summary>
+public class CampusJoinRequestedEvent
+{
+    public Guid CampusTripId { get; set; }
+    public Guid CampusTripPassengerId { get; set; }
+    public Guid PassengerUserId { get; set; }
+    public string PassengerName { get; set; } = string.Empty;
+    public string DropoffReference { get; set; } = string.Empty;
+    public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido al pasajero cuando un conductor acepta su solicitud (Ida o Vuelta).
+/// </summary>
+public class CampusPassengerAcceptedEvent
+{
+    public Guid CampusTripId { get; set; }
+    public Guid CampusTripPassengerId { get; set; }
+    public string DriverName { get; set; } = string.Empty;
+    public string? DriverPhoneNumber { get; set; }
+    public string VehicleInfo { get; set; } = string.Empty;
+    public string VehiclePlate { get; set; } = string.Empty;
+    public string VehicleColor { get; set; } = string.Empty;
+    public double? OriginLatitude { get; set; }
+    public double? OriginLongitude { get; set; }
+    public string? OriginReference { get; set; }
+    public int AvailableSeatsRemaining { get; set; }
+    public string Message { get; set; } = "Tu compañero ha aceptado llevarte en su auto.";
+}
+
+/// <summary>
+/// Emitido al pasajero cuando el conductor no acepta su solicitud de bajada.
+/// </summary>
+public class CampusPassengerRejectedEvent
+{
+    public Guid CampusTripId { get; set; }
+    public string? Reason { get; set; }
+    public string Message { get; set; } = "El conductor no podrá llevarte en esta ocasión (ruta no compatible).";
+}
+
+/// <summary>
+/// Emitido a todos los ocupantes del viaje cuando el auto inicia el trayecto.
+/// </summary>
+public class CampusTripStartedEvent
+{
+    public Guid CampusTripId { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public string Message { get; set; } = "El auto ha iniciado el viaje.";
+}
+
+/// <summary>
+/// Emitido a todos los ocupantes cuando el viaje llega a su destino.
+/// </summary>
+public class CampusTripCompletedEvent
+{
+    public Guid CampusTripId { get; set; }
+    public DateTime CompletedAt { get; set; } = DateTime.UtcNow;
+    public string Message { get; set; } = "Han llegado al destino con éxito.";
+}
+
+/// <summary>
+/// Emitido a los pasajeros cuando el conductor cancela el viaje.
+/// </summary>
+public class CampusTripCancelledByDriverEvent
+{
+    public Guid CampusTripId { get; set; }
+    public string DriverName { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public string Message { get; set; } = "El conductor ha cancelado el viaje.";
+    public DateTime CancelledAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido al conductor cuando un pasajero cancela su solicitud o recojo.
+/// </summary>
+public class CampusPassengerCancelledEvent
+{
+    public Guid CampusTripId { get; set; }
+    public Guid CampusTripPassengerId { get; set; }
+    public string PassengerName { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public int AvailableSeatsNow { get; set; }
+    public string Message { get; set; } = "Un pasajero ha cancelado su recojo. El asiento ha sido liberado.";
+    public DateTime CancelledAt { get; set; } = DateTime.UtcNow;
+}
+
+
+
 

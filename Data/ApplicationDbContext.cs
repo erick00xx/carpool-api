@@ -20,6 +20,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<RouteFare> RouteFares { get; set; }
     public DbSet<RideRating> RideRatings { get; set; }
     public DbSet<Agreement> Agreements { get; set; }
+    public DbSet<CampusTrip> CampusTrips { get; set; }
+    public DbSet<CampusTripPassenger> CampusTripPassengers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -51,6 +53,36 @@ public class ApplicationDbContext : DbContext
             .HasOne(rr => rr.TargetUser)
             .WithMany()
             .HasForeignKey(rr => rr.TargetUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<CampusTrip>()
+            .HasOne(ct => ct.DriverUser)
+            .WithMany()
+            .HasForeignKey(ct => ct.DriverUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<CampusTrip>()
+            .HasOne(ct => ct.University)
+            .WithMany()
+            .HasForeignKey(ct => ct.UniversityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<CampusTripPassenger>()
+            .HasOne(ctp => ctp.PassengerUser)
+            .WithMany()
+            .HasForeignKey(ctp => ctp.PassengerUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<CampusTripPassenger>()
+            .HasOne(ctp => ctp.CampusTrip)
+            .WithMany(ct => ct.Passengers)
+            .HasForeignKey(ctp => ctp.CampusTripId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<CampusTripPassenger>()
+            .HasOne(ctp => ctp.University)
+            .WithMany()
+            .HasForeignKey(ctp => ctp.UniversityId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
