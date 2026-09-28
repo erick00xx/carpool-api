@@ -102,4 +102,25 @@ public class RideHub : Hub
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
         Console.WriteLine($"[SignalR] Usuario {userId} salió del grupo colaborativo {groupName}.");
     }
+
+    /// <summary>
+    /// Nombre de grupo estándar para todos los buses de una universidad.
+    /// </summary>
+    public static string GetUniversityBusesGroupName(Guid universityId) => $"university-buses:{universityId}";
+
+    public async Task JoinUniversityBusesGroup(Guid universityId)
+    {
+        var groupName = GetUniversityBusesGroupName(universityId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Usuario {userId} se unió al canal de buses de la universidad {groupName}.");
+    }
+
+    public async Task LeaveUniversityBusesGroup(Guid universityId)
+    {
+        var groupName = GetUniversityBusesGroupName(universityId);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, groupName);
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
+        Console.WriteLine($"[SignalR] Usuario {userId} salió del canal de buses de la universidad {groupName}.");
+    }
 }

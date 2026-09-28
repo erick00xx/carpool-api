@@ -23,6 +23,8 @@ public class User : BaseEntity
     public string? UniversityEmail { get; set; }
     public bool IsUniversityEmailVerified { get; set; }
     public bool IsDriver { get; set; }
+    public bool IsAdmin { get; set; } = false;
+    public bool IsBusDriver { get; set; } = false;
 
     [MaxLength(20)]
     public string? Dni { get; set; }

@@ -55,10 +55,24 @@ public class AuthService : IAuthService
             new Claim("UniversityEmail", user.UniversityEmail ?? string.Empty)
         };
 
+        if (user.IsAdmin)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, "Admin"));
+        }
+
         if (user.IsDriver)
         {
             claims.Add(new Claim(ClaimTypes.Role, "Driver"));
         }
+
+        if (user.IsBusDriver)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, "BusDriver"));
+        }
+
+        claims.Add(new Claim("IsAdmin", user.IsAdmin.ToString().ToLower()));
+        claims.Add(new Claim("IsDriver", user.IsDriver.ToString().ToLower()));
+        claims.Add(new Claim("IsBusDriver", user.IsBusDriver.ToString().ToLower()));
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {

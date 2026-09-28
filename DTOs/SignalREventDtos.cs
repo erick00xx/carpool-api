@@ -256,6 +256,35 @@ public class CampusPassengerCancelledEvent
     public DateTime CancelledAt { get; set; } = DateTime.UtcNow;
 }
 
+// =========================================================================
+// EVENTOS SIGNALR PARA BUSES UNIVERSITARIOS (UPT)
+// =========================================================================
+
+/// <summary>
+/// Emitido a los estudiantes cuando el bus de la universidad actualiza su ubicación GPS en vivo.
+/// </summary>
+public class BusLocationUpdatedEvent
+{
+    public Guid BusId { get; set; }
+    public string BusName { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido cuando el chofer inicia o detiene la transmisión en vivo del bus.
+/// </summary>
+public class BusStatusUpdatedEvent
+{
+    public Guid BusId { get; set; }
+    public string BusName { get; set; } = string.Empty;
+    public bool IsSharingLocation { get; set; }
+    public string? DriverName { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
 
 
 

@@ -55,6 +55,7 @@ builder.Services.AddScoped<IRouteFareService, RouteFareService>();
 builder.Services.AddScoped<IAgreementService, AgreementService>();
 builder.Services.AddScoped<IAdminDriverService, AdminDriverService>();
 builder.Services.AddScoped<ICampusTripService, CampusTripService>();
+builder.Services.AddScoped<IUniversityBusService, UniversityBusService>();
 builder.Services.AddHttpClient<IJsonPeService, JsonPeService>();
 
 //Add CORS policy
