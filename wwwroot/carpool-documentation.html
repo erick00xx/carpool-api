@@ -3,201 +3,855 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarpoolApi - Diccionario de Datos (Models)</title>
+  <title>CarpoolApi — Diccionario de Datos & Arquitectura de Modelos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #121935;
-      --panel-2: #0f1730;
-      --text: #e9eefc;
-      --muted: #aab6da;
-      --accent: #5b8cff;
-      --ok: #2ecc71;
-      --warn: #f1c40f;
-      --line: #253158;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
-      background: linear-gradient(180deg, var(--bg), #070b17);
-      color: var(--text);
-      line-height: 1.45;
-    }
-    .wrap {
-      max-width: 1300px;
-      margin: 0 auto;
-      padding: 24px;
-    }
-    .hero {
-      background: linear-gradient(135deg, #1a2550, #111a38);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 10px 30px rgba(0,0,0,.25);
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 24px;
-      align-items: stretch;
-    }
-    @media (max-width: 800px) {
-      .hero { grid-template-columns: 1fr; }
-    }
-    .hero-content {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    h1, h2, h3 { margin: 0 0 10px; }
-    h1 { font-size: 1.6rem; }
-    h2 {
-      margin-top: 28px;
-      font-size: 1.25rem;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--line);
-    }
-    h3 { margin-top: 18px; font-size: 1.05rem; color: #cdd8ff; }
-    p, li { color: var(--muted); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-      margin: 14px 0 6px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .chip {
-      display: inline-block;
-      border: 1px solid #32437a;
-      color: #dbe5ff;
-      background: #172247;
-      border-radius: 999px;
-      padding: 2px 10px;
-      font-size: .78rem;
-      margin-right: 6px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 10px 0 18px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--panel-2);
-    }
-    th, td {
-      border-bottom: 1px solid var(--line);
-      padding: 9px 10px;
-      text-align: left;
-      vertical-align: top;
-      font-size: .92rem;
-    }
-    th {
-      background: #19264f;
-      color: #eaf0ff;
-      font-weight: 600;
-      position: sticky;
-      top: 0;
-      z-index: 1;
-    }
-    tr:hover td { background: #13204a; }
-    .yes { color: #ff9aa2; font-weight: 600; }
-    .no  { color: var(--ok); font-weight: 600; }
-    .small { font-size: .82rem; color: #9fb1e8; }
-    .toc a {
-      color: #bcd0ff;
-      text-decoration: none;
-    }
-    .toc a:hover { color: #fff; text-decoration: underline; }
-    .note {
-      background: #131e44;
-      border: 1px solid #2e3f79;
-      border-left: 4px solid var(--accent);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin: 10px 0;
-    }
-    code {
-      color: #d2defe;
-      background: #151f44;
-      border: 1px solid #2a3a71;
-      border-radius: 6px;
-      padding: 1px 6px;
-      font-size: .85rem;
-    }
-    .footer {
-      border-top: 1px solid var(--line);
-      margin-top: 26px;
-      padding-top: 14px;
-      color: #91a5dc;
-      font-size: .84rem;
+      --bg: #070b16;
+      --bg-surface: #0b1226;
+      --panel: #0f1833;
+      --panel-hover: #142144;
+      --panel-alt: #0a1022;
+      --line: #1c2b54;
+      --line-subtle: #162244;
+      --text: #e6edff;
+      --text-muted: #8ea3d0;
+      --text-subtle: #5f74a6;
+      --accent: #4f8cff;
+      --accent-glow: rgba(79, 140, 255, 0.18);
+      --accent-cyan: #00d4c8;
+      --ok: #20c997;
+      --ok-bg: rgba(32, 201, 151, 0.12);
+      --warn: #ffb830;
+      --warn-bg: rgba(255, 184, 48, 0.12);
+      --danger: #ff5b6b;
+      --danger-bg: rgba(255, 91, 107, 0.12);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.12);
+      --radius: 12px;
+      --radius-sm: 6px;
+      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
     }
 
-    /* --- ESTILOS DEL VISOR DE IMAGENES --- */
-    .diagram-container {
-      background: rgba(18, 25, 53, 0.5);
-      border: 1px dashed #32437a;
-      border-radius: 12px;
-      padding: 10px;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(ellipse at 15% 0%, rgba(79, 140, 255, 0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 20%, rgba(168, 85, 247, 0.08) 0%, transparent 45%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    /* ─── APP LAYOUT ─── */
+    .app-container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 290px;
+      min-width: 290px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--line);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 15px;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      display: block;
+    }
+
+    .search-box {
+      margin: 14px 16px 8px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--panel-alt);
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 9px 12px 9px 34px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-family: var(--font-main);
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-subtle);
+      pointer-events: none;
+      font-size: 13px;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px 30px;
+    }
+
+    .sidebar-nav::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sidebar-nav::-webkit-scrollbar-thumb {
+      background: var(--line);
+      border-radius: 4px;
+    }
+
+    .nav-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-subtle);
+      padding: 14px 8px 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: all 0.15s;
+      margin-bottom: 2px;
+    }
+
+    .nav-link:hover {
+      background: var(--panel);
+      color: var(--text);
+      transform: translateX(2px);
+    }
+
+    .nav-link.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-weight: 600;
+      border-left: 3px solid var(--accent);
+    }
+
+    .nav-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      background: rgba(255,255,255,0.06);
+      color: var(--text-subtle);
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-surface);
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--panel-hover);
+      color: var(--text);
+      border-color: var(--text-subtle);
+    }
+
+    /* ─── MAIN CONTENT ─── */
+    .main-content {
+      flex: 1;
+      max-width: calc(100vw - 290px);
+      padding: 36px 48px 80px;
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 1024px) {
+      .app-container { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; min-width: 100%; }
+      .main-content { max-width: 100%; padding: 24px 18px; }
+    }
+
+    /* ─── HERO HEADER ─── */
+    .hero-card {
+      background: linear-gradient(135deg, rgba(20, 33, 68, 0.9), rgba(12, 19, 41, 0.95));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .hero-card::after {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: 250px;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(79, 140, 255, 0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .hero-card { grid-template-columns: 1fr; }
+    }
+
+    .hero-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffffff 40%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 14px;
+      max-width: 640px;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--panel-alt);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .meta-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .meta-pill.cyan { border-color: rgba(0, 212, 200, 0.3); color: var(--accent-cyan); }
+    .meta-pill.purple { border-color: rgba(168, 85, 247, 0.3); color: #c084fc; }
+
+    /* ─── DIAGRAM BOX IN HERO ─── */
+    .diagram-preview-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px;
       text-align: center;
       display: flex;
       flex-direction: column;
-      justify-content: center;
       align-items: center;
+      transition: all 0.2s;
     }
-    .diagram-container p {
-      margin: 5px 0 10px;
-      font-size: 0.85rem;
-      color: #8da4e0;
+
+    .diagram-preview-box:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.4);
     }
-    .diagram-thumb {
-      max-width: 100%;
-      height: 200px;
+
+    .diagram-preview-box .thumb-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .diagram-preview-box .thumb-hint {
+      font-size: 10.5px;
+      color: var(--text-subtle);
+      margin-bottom: 8px;
+    }
+
+    .diagram-preview-img {
+      width: 100%;
+      height: 120px;
       object-fit: cover;
       object-position: top center;
-      border-radius: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line-subtle);
       cursor: pointer;
-      border: 1px solid #2a3a71;
-      transition: transform 0.2s, box-shadow 0.2s;
+      background: #080d1e;
+      transition: opacity 0.2s;
     }
-    .diagram-thumb:hover {
-      transform: scale(1.01);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-      border-color: var(--accent);
+
+    .diagram-preview-img:hover {
+      opacity: 0.9;
     }
+
+    /* ─── QUICK METRICS ROW ─── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: relative;
+    }
+
+    .metric-num {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .metric-tag {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+    }
+
+    /* ─── SECTION HEADERS ─── */
+    .section-header {
+      margin: 48px 0 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* ─── ENTITY CARDS ─── */
+    .entity-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .entity-card:hover {
+      border-color: rgba(79, 140, 255, 0.4);
+    }
+
+    .entity-header {
+      background: var(--panel);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .entity-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .entity-name {
+      font-size: 17px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+
+    .table-badge {
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      background: rgba(0, 212, 200, 0.08);
+      border: 1px solid rgba(0, 212, 200, 0.25);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .entity-desc {
+      padding: 14px 20px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--line-subtle);
+      line-height: 1.6;
+    }
+
+    /* ─── DATA DICTIONARY TABLES ─── */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.data-table th {
+      background: #0d152c;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line-subtle);
+      vertical-align: middle;
+      color: var(--text);
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tr:hover td {
+      background: rgba(79, 140, 255, 0.04);
+    }
+
+    .col-prop {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: #fff;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .col-type {
+      font-family: var(--font-mono);
+      color: #9ab4f5;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .col-db {
+      font-family: var(--font-mono);
+      color: var(--text-subtle);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .badge-pk {
+      background: var(--purple-bg);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      font-family: var(--font-mono);
+    }
+
+    .badge-fk {
+      background: rgba(79, 140, 255, 0.12);
+      color: #8bb5ff;
+      border: 1px solid rgba(79, 140, 255, 0.3);
+      font-family: var(--font-mono);
+    }
+
+    .badge-idx {
+      background: rgba(0, 212, 200, 0.1);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 212, 200, 0.25);
+      font-family: var(--font-mono);
+    }
+
+    .badge-enum {
+      background: rgba(255, 184, 48, 0.1);
+      color: var(--warn);
+      border: 1px solid rgba(255, 184, 48, 0.25);
+      font-family: var(--font-mono);
+    }
+
+    .badge-null-no {
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .badge-null-yes {
+      color: var(--warn);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    /* ENTITY META EXTENSIONS (RELATIONS & INDEXES) */
+    .entity-extra {
+      padding: 14px 20px;
+      background: var(--panel-alt);
+      border-top: 1px solid var(--line-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 800px) {
+      .entity-extra { grid-template-columns: 1fr; }
+    }
+
+    .extra-box-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-subtle);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .extra-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .extra-list li {
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .extra-list code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #bdd1ff;
+      background: rgba(255,255,255,0.04);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* ─── ENUMS CARDS ─── */
+    .enums-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+    }
+
+    .enum-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .enum-header {
+      background: var(--panel);
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .enum-name {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--warn);
+    }
+
+    .enum-path {
+      font-size: 11px;
+      color: var(--text-subtle);
+      font-family: var(--font-mono);
+    }
+
+    .enum-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .enum-table th {
+      background: #0d152c;
+      padding: 8px 14px;
+      font-size: 10.5px;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .enum-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line-subtle);
+      vertical-align: middle;
+    }
+
+    .enum-table tr:last-child td { border-bottom: none; }
+
+    .enum-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent-cyan);
+      width: 40px;
+    }
+
+    .enum-item-name {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .enum-item-desc {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    /* ─── BASE ENTITY CALLOUT ─── */
+    .callout {
+      background: linear-gradient(135deg, rgba(79, 140, 255, 0.08), rgba(168, 85, 247, 0.05));
+      border: 1px solid rgba(79, 140, 255, 0.3);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 30px;
+    }
+
+    .callout-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .callout p {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-bottom: 12px;
+      line-height: 1.55;
+    }
+
+    .base-props-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .base-prop-pill {
+      background: var(--panel-alt);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .base-prop-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .base-prop-type {
+      font-size: 10.5px;
+      color: var(--text-subtle);
+      font-family: var(--font-mono);
+    }
+
+    /* ─── MODAL VISOR DIAGRAMA ─── */
     .modal {
       display: none;
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(7, 11, 23, 0.95);
-      z-index: 1000;
+      background: rgba(5, 8, 18, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
       overflow: hidden;
       flex-direction: column;
     }
+
     .modal.show { display: flex; }
+
     .modal-header {
-      padding: 15px 24px;
-      background: var(--panel);
+      padding: 14px 24px;
+      background: var(--bg-surface);
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--line);
-      z-index: 1001;
+      z-index: 10001;
     }
-    .modal-header h3 { margin: 0; color: var(--text); }
+
+    .modal-header-info h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .modal-header-info span {
+      font-size: 11.5px;
+      color: var(--text-subtle);
+    }
+
     .close-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 28px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
       cursor: pointer;
+      transition: all 0.2s;
     }
-    .close-btn:hover { color: #fff; }
+
+    .close-btn:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
     .viewer-area {
       flex: 1;
       position: relative;
@@ -207,251 +861,2042 @@
       justify-content: center;
       overflow: hidden;
     }
+
     .viewer-area:active { cursor: grabbing; }
+
     .viewer-area img {
-      transition: transform 0.1s ease-out;
+      transition: transform 0.08s ease-out;
       transform-origin: center center;
       max-width: 90%;
       max-height: 90%;
       object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
     }
+
     .controls {
       position: absolute;
-      bottom: 30px;
+      bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      background: var(--panel);
-      padding: 10px 20px;
-      border-radius: 30px;
-      display: flex;
-      gap: 15px;
-      z-index: 1001;
-      border: 1px solid var(--line);
-      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-    }
-    .controls button {
-      background: #1a2550;
-      color: var(--text);
-      border: 1px solid #32437a;
+      background: var(--bg-surface);
       padding: 8px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 500;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 10001;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
     }
-    .controls button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .controls button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .controls button:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .controls-indicator {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-width: 50px;
+      text-align: center;
+    }
+
+    /* ─── FOOTER ─── */
+    .docs-footer {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-subtle);
+      font-size: 12px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <section class="hero">
-      <div class="hero-content">
-        <h1>Diccionario de Datos - CarpoolApi (Models)</h1>
-        <p>Documentacion de las clases <strong>Models</strong> y <strong>Enums</strong>.</p>
+
+  <div class="app-container">
+
+    <!-- ─── SIDEBAR ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a href="#" class="brand">
+          <div class="brand-icon">CP</div>
+          <div>
+            <div class="brand-title">CarpoolApi Docs</div>
+            <span class="brand-sub">Modelos & Enums v2.0</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Quick Search -->
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="Buscar modelo, campo o enum..." />
+      </div>
+
+      <!-- Navigation Tree -->
+      <nav class="sidebar-nav" id="sidebarNav">
+        
+        <div class="nav-group-title">General</div>
+        <a href="#overview" class="nav-link">
+          <span>Visión General</span>
+          <span class="nav-badge">Info</span>
+        </a>
+        <a href="#base-entity" class="nav-link">
+          <span>BaseEntity (Auditoría)</span>
+          <span class="nav-badge">Base</span>
+        </a>
+
+        <div class="nav-group-title">Usuarios & Accesos</div>
+        <a href="#user" class="nav-link">
+          <span>User</span>
+          <span class="nav-badge">Users</span>
+        </a>
+        <a href="#driver" class="nav-link">
+          <span>Driver</span>
+          <span class="nav-badge">Drivers</span>
+        </a>
+        <a href="#vehicle" class="nav-link">
+          <span>Vehicle</span>
+          <span class="nav-badge">Vehicles</span>
+        </a>
+        <a href="#agreement" class="nav-link">
+          <span>Agreement</span>
+          <span class="nav-badge">Agreements</span>
+        </a>
+        <a href="#passwordresettoken" class="nav-link">
+          <span>PasswordResetToken</span>
+          <span class="nav-badge">Tokens</span>
+        </a>
+
+        <div class="nav-group-title">Carpool Principal</div>
+        <a href="#stoppoint" class="nav-link">
+          <span>StopPoint</span>
+          <span class="nav-badge">StopPoints</span>
+        </a>
+        <a href="#routefare" class="nav-link">
+          <span>RouteFare</span>
+          <span class="nav-badge">RouteFares</span>
+        </a>
+        <a href="#ride" class="nav-link">
+          <span>Ride</span>
+          <span class="nav-badge">Rides</span>
+        </a>
+        <a href="#ridepassenger" class="nav-link">
+          <span>RidePassenger</span>
+          <span class="nav-badge">Passengers</span>
+        </a>
+        <a href="#riderating" class="nav-link">
+          <span>RideRating</span>
+          <span class="nav-badge">Ratings</span>
+        </a>
+
+        <div class="nav-group-title">Campus Express</div>
+        <a href="#campustrip" class="nav-link">
+          <span>CampusTrip</span>
+          <span class="nav-badge">CampusTrips</span>
+        </a>
+        <a href="#campustrippassenger" class="nav-link">
+          <span>CampusTripPassenger</span>
+          <span class="nav-badge">CampusPass</span>
+        </a>
+
+        <div class="nav-group-title">Transporte Institucional</div>
+        <a href="#university" class="nav-link">
+          <span>University</span>
+          <span class="nav-badge">Universities</span>
+        </a>
+        <a href="#universitybus" class="nav-link">
+          <span>UniversityBus</span>
+          <span class="nav-badge">Buses GPS</span>
+        </a>
+
+        <div class="nav-group-title">Enumeraciones</div>
+        <a href="#enums" class="nav-link">
+          <span>Todos los Enums (5)</span>
+          <span class="nav-badge">Enums</span>
+        </a>
+      </nav>
+
+      <!-- Sidebar Quick Links -->
+      <div class="sidebar-footer">
+        <a href="signalR-documentation.html" class="btn-secondary" title="Documentación SignalR en tiempo real">
+          <span>⚡</span> SignalR Docs
+        </a>
+        <a href="/swagger" class="btn-secondary" title="Explorador Swagger OpenAPI">
+          <span>📖</span> Swagger UI
+        </a>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN CONTENT ─── -->
+    <main class="main-content">
+
+      <!-- Hero Header -->
+      <section class="hero-card" id="overview">
         <div>
-          <span class="chip">Proyecto: CarpoolApi</span>
-          <span class="chip">Fecha: 2026-05-31</span>
-          <span class="chip">Formato: HTML</span>
+          <h1 class="hero-title">Diccionario de Datos & Dominio</h1>
+          <p class="hero-desc">
+            Especificación técnica exhaustiva del esquema de base de datos relacional (PostgreSQL), entidades de dominio en C# (Entity Framework Core) y enumeraciones del ecosistema <strong>CarpoolApi</strong>.
+          </p>
+          <div class="meta-pills">
+            <span class="meta-pill"><span class="dot"></span> CarpoolApi v2.0</span>
+            <span class="meta-pill cyan">PostgreSQL 16+ (Npgsql)</span>
+            <span class="meta-pill purple">EF Core 10.0</span>
+            <span class="meta-pill">14 Tablas + BaseEntity</span>
+            <span class="meta-pill">5 Enumeraciones</span>
+            <span class="meta-pill">Actualizado: Septiembre 2026</span>
+          </div>
         </div>
-        <div class="note">
-          <strong>Entidad base heredada por todos los modelos:</strong>
-          <ul>
-            <li><code>Id</code> (Guid, PK, identity)</li>
-            <li><code>CreatedAt</code> (DateTime)</li>
-            <li><code>CreatedBy</code> (Guid?)</li>
-            <li><code>UpdatedAt</code> (DateTime?)</li>
-            <li><code>UpdatedBy</code> (Guid?)</li>
-          </ul>
-        </div>
-      </div>
-      
-      <!-- Miniatura del Diagrama Integrada -->
-      <div class="diagram-container">
-        <h3 style="margin-top: 0;">Diagrama ER</h3>
-        <p>Click para ampliar</p>
-        <img src="diagram.png" alt="Diagrama de Base de Datos" class="diagram-thumb" onclick="openDiagram()" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22%3E%3Crect width=%22300%22 height=%22200%22 fill=%22%230f1730%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 fill=%22%23aab6da%22 font-family=%22sans-serif%22 font-size=%2214%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3EFalta diagram.png%3C/text%3E%3C/svg%3E';" />
-      </div>
-    </section>
 
-    <section class="card toc">
-      <h3>Índice de entidades</h3>
-      <div class="grid">
+        <!-- Miniatura Diagrama ER -->
+        <div class="diagram-preview-box">
+          <div class="thumb-title">
+            <span>🗺️</span> Diagrama ER Relacional
+          </div>
+          <div class="thumb-hint">Click en la imagen para abrir visor interactivo</div>
+          <img 
+            src="diagram.png" 
+            alt="Diagrama ER CarpoolApi" 
+            class="diagram-preview-img"
+            onclick="openDiagram()"
+            onerror="this.onerror=null; this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22120%22%3E%3Crect width=%22300%22 height=%22120%22 fill=%22%230a1022%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 fill=%22%238ea3d0%22 font-family=%22sans-serif%22 font-size=%2212%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3EClic para ver diagrama ER%3C/text%3E%3C/svg%3E';"
+          />
+        </div>
+      </section>
+
+      <!-- Quick Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-tag">ORM</span>
+          <div class="metric-num">14</div>
+          <div class="metric-label">Tablas Registradas en DbContext</div>
+        </div>
+        <div class="metric-card">
+          <span class="metric-tag">TYPES</span>
+          <div class="metric-num">5</div>
+          <div class="metric-label">Enumeraciones de Negocio</div>
+        </div>
+        <div class="metric-card">
+          <span class="metric-tag">SECURITY</span>
+          <div class="metric-num">UUID</div>
+          <div class="metric-label">Identificadores Globales PK (Guid)</div>
+        </div>
+        <div class="metric-card">
+          <span class="metric-tag">TIMEZONE</span>
+          <div class="metric-num">UTC</div>
+          <div class="metric-label">Timestamps con Zona Horaria</div>
+        </div>
+      </div>
+
+      <!-- ─── BASE ENTITY ─── -->
+      <div class="callout" id="base-entity">
+        <div class="callout-title">
+          <span>🏛️</span> Entidad Base de Auditoría: <code>BaseEntity</code> (Abstract)
+        </div>
+        <p>
+          Todas las entidades del sistema (a excepción de tablas puras de relación o tokens sin auditoría) heredan de la clase base abstracta <code>BaseEntity</code>, garantizando identificación unificada mediante claves primarias <code>Guid (uuid)</code> y trazabilidad de ciclo de vida:
+        </p>
+        <div class="base-props-grid">
+          <div class="base-prop-pill">
+            <span class="base-prop-name">Id</span>
+            <span class="base-prop-type">Guid | uuid (PK, Identity)</span>
+          </div>
+          <div class="base-prop-pill">
+            <span class="base-prop-name">CreatedAt</span>
+            <span class="base-prop-type">DateTime (timestamptz, UtcNow)</span>
+          </div>
+          <div class="base-prop-pill">
+            <span class="base-prop-name">CreatedBy</span>
+            <span class="base-prop-type">Guid? | uuid (Nullable)</span>
+          </div>
+          <div class="base-prop-pill">
+            <span class="base-prop-name">UpdatedAt</span>
+            <span class="base-prop-type">DateTime? (timestamptz, Nullable)</span>
+          </div>
+          <div class="base-prop-pill">
+            <span class="base-prop-name">UpdatedBy</span>
+            <span class="base-prop-type">Guid? | uuid (Nullable)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- SECCIÓN 1: USUARIOS, CONDUCTORES & AUTENTICACIÓN                  -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">1. Usuarios, Conductores & Accesos</h2>
+          <span class="section-sub">Autenticación, roles, convenios y vehículos asociados</span>
+        </div>
+      </div>
+
+      <!-- USER -->
+      <article class="entity-card" id="user">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">User</span>
+            <span class="table-badge">Tabla: Users</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Entidad central de identidad y autenticación. Modela a todos los actores del sistema: pasajeros, conductores carpool, conductores de buses institucionales y administradores de plataforma.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Universities.Id</span></td>
+                <td>Universidad a la que pertenece el usuario. Si es nulo, es usuario independiente o externo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Estado de habilitación de la cuenta en el sistema.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">FirstName</td>
+                <td class="col-db">character varying(50)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(50), Required</td>
+                <td>Nombres del usuario.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">LastName</td>
+                <td class="col-db">character varying(50)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(50), Required</td>
+                <td>Apellidos del usuario.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Email</td>
+                <td class="col-db">character varying(100)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(100), Required</td>
+                <td>Correo electrónico principal (utilizado para inicio de sesión).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsEmailVerified</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Indica si el correo principal fue validado por código o enlace.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">PasswordHash</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(255), BCrypt</td>
+                <td>Hash criptográfico seguro de la contraseña del usuario.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">UniversityEmail</td>
+                <td class="col-db">text</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>Email format</td>
+                <td>Correo institucional universitario (ej: @upt.pe, @unjbg.edu.pe).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsUniversityEmailVerified</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Bandera que valida si pertenece fehacientemente a la comunidad universitaria.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsDriver</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Indica si el usuario tiene perfil activo de conductor carpool.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsAdmin</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Determina si el usuario posee privilegios administrativos globales.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsBusDriver</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Determina si el usuario está autorizado a operar buses universitarios y transmitir GPS.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Dni</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-idx">Index</span> MaxLength(20)</td>
+                <td>Documento Nacional de Identidad del usuario (usado para validaciones con RENIEC / JsonPE).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">PhoneNumber</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(20)</td>
+                <td>Número telefónico o de WhatsApp para coordinaciones.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">LastLoginAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Fecha y hora del último inicio de sesión exitoso.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones & Relaciones</div>
+            <ul class="extra-list">
+              <li><code>University? University</code>: Universidad a la que pertenece el usuario.</li>
+              <li><code>ICollection&lt;Driver&gt; Drivers</code>: Historial o perfiles de chofer asociados.</li>
+              <li><code>ICollection&lt;RidePassenger&gt; RidePassengers</code>: Viajes carpool a los que se ha unido.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices & Restricciones</div>
+            <ul class="extra-list">
+              <li>Índice no único en <code>Dni</code> para búsquedas ágiles de verificación de identidad.</li>
+              <li>Índice en clave foránea <code>UniversityId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- DRIVER -->
+      <article class="entity-card" id="driver">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">Driver</span>
+            <span class="table-badge">Tabla: Drivers</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Representa el perfil operativo de un conductor verificado. Vincula a un usuario con sus vehículos, licencia de conducir y posible convenio institucional.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span></td>
+                <td>ID del usuario que posee este perfil de conductor.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Indica si el conductor está habilitado para ofertar o tomar viajes.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">LicenseNumber</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(20), Required</td>
+                <td>Número oficial de brevete / licencia de conducir.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">AgreementId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Agreements.Id</span></td>
+                <td>Convenio institucional o corporativo al que pertenece el chofer (opcional).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones & Relaciones</div>
+            <ul class="extra-list">
+              <li><code>User User</code>: Usuario dueño del perfil.</li>
+              <li><code>Agreement? Agreement</code>: Convenio suscrito.</li>
+              <li><code>ICollection&lt;Vehicle&gt; Vehicles</code>: Vehículos registrados bajo su titularidad.</li>
+              <li><code>ICollection&lt;Ride&gt; Rides</code>: Viajes carpool conducidos.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices</div>
+            <ul class="extra-list">
+              <li>Índices en claves foráneas <code>UserId</code> y <code>AgreementId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- VEHICLE -->
+      <article class="entity-card" id="vehicle">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">Vehicle</span>
+            <span class="table-badge">Tabla: Vehicles</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Automóvil registrado por un conductor para brindar servicio en viajes Carpool y Campus Trips.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">DriverId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Drivers.Id</span></td>
+                <td>Conductor titular o asignado al vehículo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Indica si el vehículo está en servicio activo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">PlateNumber</td>
+                <td class="col-db">character varying(10)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(10), Required</td>
+                <td>Placa de rodaje o patente del automóvil.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Brand</td>
+                <td class="col-db">character varying(50)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(50), Required</td>
+                <td>Marca del vehículo (ej: Toyota, Nissan, Hyundai).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Model</td>
+                <td class="col-db">character varying(50)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(50), Required</td>
+                <td>Modelo específico (ej: Yaris, Versa, Elantra).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Color</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(20), Required</td>
+                <td>Color visible de la carrocería.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>Driver Driver</code>: Conductor titular del auto.</li>
+              <li><code>ICollection&lt;Ride&gt; Rides</code>: Viajes carpool realizados con esta unidad.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices</div>
+            <ul class="extra-list">
+              <li>Índice en FK <code>DriverId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- AGREEMENT -->
+      <article class="entity-card" id="agreement">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">Agreement</span>
+            <span class="table-badge">Tabla: Agreements</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Convenios corporativos o alianzas de transporte que agrupan a conductores bajo condiciones especiales o acuerdos institucionales.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">Name</td>
+                <td class="col-db">character varying(100)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(100), Required</td>
+                <td>Nombre comercial o institucional del convenio.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Description</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Detalles, términos o alcance del convenio.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Vigencia del convenio.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>ICollection&lt;Driver&gt; Drivers</code>: Conductores acogidos al convenio.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices</div>
+            <ul class="extra-list">
+              <li>Clave primaria <code>Id (PK)</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- PASSWORD RESET TOKEN -->
+      <article class="entity-card" id="passwordresettoken">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">PasswordResetToken</span>
+            <span class="table-badge">Tabla: PasswordResetTokens</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Control de seguridad para restablecimiento de contraseña mediante tokens efímeros y hash criptográfico con expiración.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span></td>
+                <td>Usuario solicitante del restablecimiento.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">TokenHash</td>
+                <td class="col-db">text</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Required</td>
+                <td>Hash seguro del token emitido por correo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">ExpiresAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>UTC</td>
+                <td>Momento exacto en que expira la validez del token.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">UsedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Fecha en que fue consumido. Nulo si aún permanece disponible.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">RequestIp</td>
+                <td class="col-db">text</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>IPv4 / IPv6</td>
+                <td>Dirección IP remota desde donde se originó la petición.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>User? User</code>: Cuenta de usuario asociada.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices</div>
+            <ul class="extra-list">
+              <li>Índice en FK <code>UserId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- SECCIÓN 2: CARPOOL PRINCIPAL (RUTAS, VIAJES, PARADEROS & TARIFAS) -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">2. Carpool Principal (Rutas, Paraderos & Tarifas)</h2>
+          <span class="section-sub">Viajes colaborativos, paraderos geolocalizados, tarifas fijas y calificaciones</span>
+        </div>
+      </div>
+
+      <!-- STOP POINT -->
+      <article class="entity-card" id="stoppoint">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">StopPoint</span>
+            <span class="table-badge">Tabla: StopPoints</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Puntos físicos de encuentro georreferenciados para recoger (Pickup) y dejar (Dropoff) pasajeros. Pueden ser puertas universitarias o paraderos estratégicos en la ciudad.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Universities.Id</span></td>
+                <td>Universidad dueña del punto. Si es nulo, es un paradero externo general.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Disponibilidad del paradero en el sistema.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Name</td>
+                <td class="col-db">character varying(100)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(100), Required</td>
+                <td>Nombre común del paradero (ej: "Puerta Principal UPT", "Plaza Zela").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Latitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>WGS84</td>
+                <td>Coordenada de latitud GPS del paradero.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Longitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>WGS84</td>
+                <td>Coordenada de longitud GPS del paradero.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">RadiusMeters</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Metros (ej: 50)</td>
+                <td>Geocerca: radio de proximidad para considerar la llegada de chofer/pasajero.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Address</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(255)</td>
+                <td>Dirección de referencia escrita o calle principal.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsPickupPoint</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Bandera</td>
+                <td>Indica si está habilitado como punto de inicio o recojo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsDropoffPoint</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Bandera</td>
+                <td>Indica si está habilitado como punto de llegada o desembarque.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>University? University</code>: Universidad a la que pertenece el paradero.</li>
+              <li><code>ICollection&lt;Ride&gt; OriginRides</code>: Viajes que parten desde este punto.</li>
+              <li><code>ICollection&lt;Ride&gt; DestinationRides</code>: Viajes que culminan en este punto.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices</div>
+            <ul class="extra-list">
+              <li>Índice en FK <code>UniversityId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- ROUTE FARE -->
+      <article class="entity-card" id="routefare">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">RouteFare</span>
+            <span class="table-badge">Tabla: RouteFares</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Define la matriz de precios o tarifas predeterminadas entre pares de paraderos (Origen -> Destino). Permite el cálculo automático de <code>TotalPrice</code> en los viajes.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">OriginStopPointId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> StopPoints.Id</span></td>
+                <td>Paradero de inicio de la ruta tarifaria.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DestinationStopPointId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> StopPoints.Id</span></td>
+                <td>Paradero de llegada de la ruta tarifaria.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Price</td>
+                <td class="col-db">numeric(18,2)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>decimal(18,2)</td>
+                <td>Tarifa establecida en moneda local (Soles PEN) para dicho tramo.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>StopPoint OriginStopPoint</code>: Objeto del paradero origen.</li>
+              <li><code>StopPoint DestinationStopPoint</code>: Objeto del paradero destino.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Restricción de Unicidad</div>
+            <ul class="extra-list">
+              <li><span class="badge badge-idx">Unique Index</span> Compuesto en <code>(OriginStopPointId, DestinationStopPointId)</code> para evitar tarifas duplicadas entre el mismo par de paraderos.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- RIDE -->
+      <article class="entity-card" id="ride">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">Ride</span>
+            <span class="table-badge">Tabla: Rides</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Entidad neurálgica del carpool regular. Gestiona el ciclo de vida completo de un viaje compartido entre estudiantes y conductor: búsqueda de pasajeros, asignación, llegada a paradero, abordaje y finalización.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Universities.Id</span></td>
+                <td>Universidad en cuyo marco opera el viaje.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">OriginStopPointId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> StopPoints.Id</span></td>
+                <td>Paradero donde inicia la ruta y recojo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DestinationStopPointId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> StopPoints.Id</span></td>
+                <td>Paradero final de destino (opcional en rutas abiertas).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DriverId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Drivers.Id</span></td>
+                <td>Conductor asignado. Es nulo cuando el viaje está en fase de búsqueda de chofer.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">VehicleId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Vehicles.Id</span></td>
+                <td>Vehículo específico con el cual se efectúa el trayecto.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Direction</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(20)</td>
+                <td>Dirección del viaje: <code>ToUniversity</code> o <code>FromUniversity</code>.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">MaxSeats</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Asientos totales</td>
+                <td>Capacidad máxima de pasajeros permitidos en el vehículo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">CurrentSeats</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Ocupados</td>
+                <td>Cantidad de asientos reservados / ocupados en tiempo real.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Status</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-enum">RideStatus</span></td>
+                <td>Estado actual en el ciclo de vida del viaje (ver sección Enums).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">StatusChangedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: UtcNow</td>
+                <td>Marca de tiempo del último cambio de estado.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DriverArrivedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Momento en que el conductor notificó su arribo al paradero de origen.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">TotalPrice</td>
+                <td class="col-db">numeric(18,2)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>decimal(18,2)</td>
+                <td>Monto total calculado o fijado para la ruta del viaje.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>StopPoint OriginStopPoint</code>: Paradero de partida.</li>
+              <li><code>StopPoint? DestinationStopPoint</code>: Paradero final.</li>
+              <li><code>Driver? Driver</code>: Conductor encargado.</li>
+              <li><code>Vehicle? Vehicle</code>: Vehículo empleado.</li>
+              <li><code>University University</code>: Entidad universitaria.</li>
+              <li><code>ICollection&lt;RidePassenger&gt; RidePassengers</code>: Pasajeros a bordo o inscritos.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices FK</div>
+            <ul class="extra-list">
+              <li>Índices individuales para <code>OriginStopPointId</code>, <code>DestinationStopPointId</code>, <code>DriverId</code>, <code>UniversityId</code> y <code>VehicleId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- RIDE PASSENGER -->
+      <article class="entity-card" id="ridepassenger">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">RidePassenger</span>
+            <span class="table-badge">Tabla: RidePassengers</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Tabla de unión y estado que asocia a un pasajero (User) con un viaje específico (Ride), registrando su estado particular (unido, abordó, canceló, desembarcó).
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">RideId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Rides.Id</span></td>
+                <td>Viaje al cual pertenece la reserva.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">UserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span></td>
+                <td>Usuario que viaja en calidad de pasajero.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Status</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-enum">RidePassengerStatus</span></td>
+                <td>Estado del pasajero: Joined (1), Cancelled (2), Boarded (3), DroppedOff (4).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">JoinedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>UTC</td>
+                <td>Fecha y hora en que se confirmó la inscripción en el viaje.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>Ride Ride</code>: Objeto del viaje asociado.</li>
+              <li><code>User User</code>: Objeto del usuario pasajero.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Restricción de Unicidad</div>
+            <ul class="extra-list">
+              <li><span class="badge badge-idx">Unique Index</span> Compuesto en <code>(UserId, RideId)</code> garantizando que un usuario no pueda registrarse más de una vez en el mismo viaje.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- RIDE RATING -->
+      <article class="entity-card" id="riderating">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">RideRating</span>
+            <span class="table-badge">Tabla: RideRatings</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Sistema de reputación peer-to-peer. Permite que tanto pasajeros como conductores se califiquen mutuamente al finalizar un viaje carpool, dejando puntuación cualitativa y comentario opcional.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">RideId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Rides.Id</span></td>
+                <td>Viaje en el cual se suscitaron los hechos evaluados.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">EvaluatorUserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span> (Restrict)</td>
+                <td>Usuario que emite la reseña (evaluador).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">TargetUserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span> (Restrict)</td>
+                <td>Usuario que recibe la calificación (evaluado).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Score</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-enum">RideRatingScore</span></td>
+                <td>Puntuación: Bad (1), Neutral (2), Good (3).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Comment</td>
+                <td class="col-db">character varying(500)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(500)</td>
+                <td>Comentario u observación detallada sobre la puntualidad o conducta.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>Ride Ride</code>: Viaje calificado.</li>
+              <li><code>User EvaluatorUser</code>: Usuario autor de la evaluación.</li>
+              <li><code>User TargetUser</code>: Usuario receptor de la calificación.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Restricciones & DeleteBehavior</div>
+            <ul class="extra-list">
+              <li><span class="badge badge-idx">Unique Index</span> Compuesto en <code>(RideId, EvaluatorUserId, TargetUserId)</code> impidiendo doble calificación por el mismo trayecto.</li>
+              <li><code>DeleteBehavior.Restrict</code> en ambos usuarios para salvaguardar el historial de reputación.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- SECCIÓN 3: CAMPUS EXPRESS (CAMPUS TRIPS)                          -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">3. Campus Express (Campus Trips)</h2>
+          <span class="section-sub">Viajes directos desde/hacia el campus universitario con paradas flexibles</span>
+        </div>
+      </div>
+
+      <!-- CAMPUS TRIP -->
+      <article class="entity-card" id="campustrip">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">CampusTrip</span>
+            <span class="table-badge">Tabla: CampusTrips</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Módulo de viajes directos universitarios. Permite a choferes universitarios publicar viajes inmediatos desde el campus hacia destinos urbanos (o viceversa) gestionando asientos libres y referencias de estacionamiento.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Universities.Id</span></td>
+                <td>Universidad a la cual se circunscribe el campus trip.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DriverUserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span> (Restrict)</td>
+                <td>Usuario conductor (puede ser nulo si el viaje es una solicitud grupal de alumnos).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">VehicleId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Vehicles.Id</span></td>
+                <td>Vehículo utilizado para el traslado.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Direction</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(20)</td>
+                <td>Dirección del recorrido: <code>ToUniversity</code> o <code>FromUniversity</code>.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Status</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-enum">CampusTripStatus</span></td>
+                <td>Open (1), InProgress (2), Completed (3), Cancelled (4).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">TotalSeats</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>4</code></td>
+                <td>Capacidad total de plazas en la unidad.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">AvailableSeats</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>4</code></td>
+                <td>Plazas vacantes actualmente disponibles para reservar.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">OriginLatitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>WGS84</td>
+                <td>Latitud GPS del punto de encuentro o partida del vehículo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">OriginLongitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>WGS84</td>
+                <td>Longitud GPS del punto de encuentro o partida del vehículo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">OriginReference</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Referencia textual dentro del campus (ej: "Estacionamiento Puerta 2, frente a FAING").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DestinationLatitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>WGS84</td>
+                <td>Coordenada de latitud del punto de destino.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DestinationLongitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>WGS84</td>
+                <td>Coordenada de longitud del punto de destino.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DestinationAddress</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Dirección o referencia del destino (ej: "Av. Bolognesi óvalo").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">RouteNotes</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Notas o ruta tentativa que seguirá el chofer (ej: "Bajo por Los Molles hacia Pocollay").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">StartedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Momento en que el chofer inició el viaje en ruta.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">CompletedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Momento en que finalizó el viaje al llegar a destino.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>University University</code>: Universidad asociada.</li>
+              <li><code>User? DriverUser</code>: Conductor titular del viaje.</li>
+              <li><code>Vehicle? Vehicle</code>: Vehículo asignado.</li>
+              <li><code>ICollection&lt;CampusTripPassenger&gt; Passengers</code>: Pasajeros inscritos.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Índices FK</div>
+            <ul class="extra-list">
+              <li>Índices en <code>UniversityId</code>, <code>DriverUserId</code> y <code>VehicleId</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- CAMPUS TRIP PASSENGER -->
+      <article class="entity-card" id="campustrippassenger">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">CampusTripPassenger</span>
+            <span class="table-badge">Tabla: CampusTripPassengers</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Modela la solicitud o reserva de un alumno para un Campus Trip, permitiendo coordinar paradas de recogida (pickup) o bajada (dropoff) en ruta y el flujo de aceptación/rechazo por el conductor.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">CampusTripId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> CampusTrips.Id</span> (SetNull)</td>
+                <td>Viaje al que se ha asignado al pasajero. Es nulo si la solicitud aún está abierta sin auto.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Universities.Id</span></td>
+                <td>Universidad institucional del pasajero.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">PassengerUserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span> (Restrict)</td>
+                <td>Usuario alumno que solicita el traslado.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Direction</td>
+                <td class="col-db">character varying(20)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(20)</td>
+                <td>Sentido del trayecto: <code>ToUniversity</code> o <code>FromUniversity</code>.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Status</td>
+                <td class="col-db">integer</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-enum">CampusTripPassengerStatus</span></td>
+                <td>Waiting (1), Accepted (2), Rejected (3), Cancelled (4), Completed (5).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Latitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>WGS84</td>
+                <td>Latitud GPS solicitada por el alumno para su punto de bajada o subida.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Longitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>WGS84</td>
+                <td>Longitud GPS solicitada por el alumno para su punto de bajada o subida.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">PickupReference</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Referencia textual del punto donde desea ser recogido (en ToUniversity).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">DropoffReference</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Referencia textual del punto donde desea descender (en FromUniversity).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">JoinedAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Momento en que el chofer aceptó al pasajero en el vehículo.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">CancelledAt</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Momento en que ocurrió una cancelación voluntaria o forzosa.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">CancellationReason</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Motivo por el cual se canceló o rechazó la solicitud.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>CampusTrip? CampusTrip</code>: Viaje de campus en el que viaja.</li>
+              <li><code>User PassengerUser</code>: Usuario pasajero.</li>
+              <li><code>University University</code>: Universidad a la que pertenece.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Comportamiento de Borrado (OnDelete)</div>
+            <ul class="extra-list">
+              <li><code>CampusTripId -> SetNull</code>: Si se cancela o elimina el viaje, el registro del pasajero no se destruye, permitiendo auditoría.</li>
+              <li><code>PassengerUserId -> Restrict</code>: No se permite eliminar el usuario mientras tenga registros activos.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- SECCIÓN 4: INSTITUCIONAL & BUSES GPS                              -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">4. Transporte Institucional (Universidad & Buses)</h2>
+          <span class="section-sub">Monitoreo de buses oficiales universitarios con geolocalización en tiempo real</span>
+        </div>
+      </div>
+
+      <!-- UNIVERSITY -->
+      <article class="entity-card" id="university">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">University</span>
+            <span class="table-badge">Tabla: Universities</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Entidad rectora institucional. Agrupa a las casas de estudio participantes en la red de carpool, determinando sus paraderos oficiales, comunidad de usuarios y flota de buses.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Indica si la universidad opera activamente en la plataforma.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Name</td>
+                <td class="col-db">character varying(100)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(100), Required</td>
+                <td>Nombre oficial de la universidad (ej: "Universidad Privada de Tacna").</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>ICollection&lt;User&gt; Users</code>: Alumnos y personal docente afiliados.</li>
+              <li><code>ICollection&lt;StopPoint&gt; StopPoints</code>: Paraderos institucionales en campus o externos.</li>
+              <li><code>ICollection&lt;Ride&gt; Rides</code>: Viajes carpool asociados a esta universidad.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Clave Primaria</div>
+            <ul class="extra-list">
+              <li>Clave primaria <code>Id (Guid)</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- UNIVERSITY BUS -->
+      <article class="entity-card" id="universitybus">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">UniversityBus</span>
+            <span class="table-badge">Tabla: UniversityBuses</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Flota de autobuses institucionales propios de la universidad. Modela el estado operativo, notas de ruta, horarios informativos y transmisión telemática GPS en vivo por parte del chofer asignado dinámicamente.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td><span class="badge badge-fk">FK -> Universities.Id</span></td>
+                <td>Universidad propietaria de la unidad de transporte.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Name</td>
+                <td class="col-db">character varying(50)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(50), Required</td>
+                <td>Identificador visible del bus (ej: "Bus 01", "Bus 02 - Ruta Cono Sur").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">UserId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -> Users.Id</span> (SetNull)</td>
+                <td>Chofer universitario que maneja el bus actualmente (asignación dinámica por turno).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsSharingLocation</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Indica si el bus está en ruta transmitiendo telemetría GPS en tiempo real.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">CurrentLatitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>WGS84</td>
+                <td>Última coordenada de latitud GPS transmitida por el dispositivo del chofer.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">CurrentLongitude</td>
+                <td class="col-db">double precision</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>WGS84</td>
+                <td>Última coordenada de longitud GPS transmitida por el dispositivo del chofer.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">LastLocationUpdate</td>
+                <td class="col-db">timestamp with time zone</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>UTC</td>
+                <td>Momento exacto del último ping o reporte de posición GPS recibido.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">RouteNotes</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Descripción de la ruta para los alumnos (ej: "Cono Sur -> Av. Leguía -> Campus Capanique").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">ScheduleNotes</td>
+                <td class="col-db">character varying(255)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(255)</td>
+                <td>Horarios de salida (ej: "Turno Tarde: Salidas 12:30 PM, 1:15 PM y 2:00 PM").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Estado de operatividad del bus en la flota.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>University University</code>: Institución a la que pertenece el bus.</li>
+              <li><code>User? User</code>: Chofer asignado al turno de manejo.</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Comportamiento de Claves Foráneas</div>
+            <ul class="extra-list">
+              <li><code>UserId -> OnDelete(DeleteBehavior.SetNull)</code>: Al desvincular al usuario chofer, el bus permanece en la flota y su campo UserId pasa a null.</li>
+              <li><code>UniversityId -> OnDelete(DeleteBehavior.Restrict)</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- SECCIÓN 5: ENUMERACIONES (ENUMS)                                  -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <div class="section-header" id="enums">
+        <div class="section-title-wrap">
+          <h2 class="section-title">5. Enumeraciones del Dominio (Enums)</h2>
+          <span class="section-sub">Valores fuertemente tipados persistidos como enteros en PostgreSQL</span>
+        </div>
+      </div>
+
+      <div class="enums-grid">
+
+        <!-- ENUM: RideStatus -->
+        <div class="enum-card">
+          <div class="enum-header">
+            <span class="enum-name">RideStatus</span>
+            <span class="enum-path">Enums/RideStatus.cs</span>
+          </div>
+          <table class="enum-table">
+            <thead>
+              <tr>
+                <th>Valor</th>
+                <th>Nombre en C#</th>
+                <th>Significado / Momento en que ocurre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="enum-val">0</td>
+                <td class="enum-item-name">Unknown</td>
+                <td class="enum-item-desc">Estado por defecto o no inicializado.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">1</td>
+                <td class="enum-item-name">WaitingForPassengers</td>
+                <td class="enum-item-desc">Viaje publicado; a la espera de que se unan pasajeros.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">2</td>
+                <td class="enum-item-name">SearchingDriver</td>
+                <td class="enum-item-desc">Grupo de pasajeros formado; el sistema busca un conductor disponible.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">3</td>
+                <td class="enum-item-name">DriverAssigned</td>
+                <td class="enum-item-desc">Conductor aceptó el viaje y se dirige al punto de encuentro.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">4</td>
+                <td class="enum-item-name">InProgress</td>
+                <td class="enum-item-desc">Pasajeros a bordo; vehículo en trayecto hacia el destino.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">5</td>
+                <td class="enum-item-name">Completed</td>
+                <td class="enum-item-desc">Viaje finalizado satisfactoriamente en destino.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">6</td>
+                <td class="enum-item-name">Cancelled</td>
+                <td class="enum-item-desc">Viaje cancelado por falta de chofer, decisión voluntaria o inasistencia.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ENUM: RidePassengerStatus -->
+        <div class="enum-card">
+          <div class="enum-header">
+            <span class="enum-name">RidePassengerStatus</span>
+            <span class="enum-path">Enums/RidePassengerStatus.cs</span>
+          </div>
+          <table class="enum-table">
+            <thead>
+              <tr>
+                <th>Valor</th>
+                <th>Nombre en C#</th>
+                <th>Significado / Momento en que ocurre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="enum-val">0</td>
+                <td class="enum-item-name">Unknown</td>
+                <td class="enum-item-desc">Estado sin inicializar.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">1</td>
+                <td class="enum-item-name">Joined</td>
+                <td class="enum-item-desc">Pasajero reservó su asiento en el viaje.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">2</td>
+                <td class="enum-item-name">Cancelled</td>
+                <td class="enum-item-desc">Pasajero canceló su participación antes del inicio.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">3</td>
+                <td class="enum-item-name">Boarded</td>
+                <td class="enum-item-desc">Pasajero subió formalmente al vehículo en el paradero.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">4</td>
+                <td class="enum-item-name">DroppedOff</td>
+                <td class="enum-item-desc">Pasajero llegó a su paradero de bajada y descendió.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ENUM: RideRatingScore -->
+        <div class="enum-card">
+          <div class="enum-header">
+            <span class="enum-name">RideRatingScore</span>
+            <span class="enum-path">Enums/RideRatingScore.cs</span>
+          </div>
+          <table class="enum-table">
+            <thead>
+              <tr>
+                <th>Valor</th>
+                <th>Nombre en C#</th>
+                <th>Significado / Momento en que ocurre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="enum-val">1</td>
+                <td class="enum-item-name">Bad</td>
+                <td class="enum-item-desc">Experiencia insatisfactoria (impuntualidad, mala conducta).</td>
+              </tr>
+              <tr>
+                <td class="enum-val">2</td>
+                <td class="enum-item-name">Neutral</td>
+                <td class="enum-item-desc">Experiencia estándar / promedio sin novedades.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">3</td>
+                <td class="enum-item-name">Good</td>
+                <td class="enum-item-desc">Excelente servicio, puntualidad y trato cordial.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ENUM: CampusTripStatus -->
+        <div class="enum-card">
+          <div class="enum-header">
+            <span class="enum-name">CampusTripStatus</span>
+            <span class="enum-path">Models/CampusTripStatus.cs</span>
+          </div>
+          <table class="enum-table">
+            <thead>
+              <tr>
+                <th>Valor</th>
+                <th>Nombre en C#</th>
+                <th>Significado / Momento en que ocurre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="enum-val">1</td>
+                <td class="enum-item-name">Open</td>
+                <td class="enum-item-desc">Viaje publicado abierto; esperando pasajeros o conductor.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">2</td>
+                <td class="enum-item-name">InProgress</td>
+                <td class="enum-item-desc">Conductor partió del campus con alumnos a bordo.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">3</td>
+                <td class="enum-item-name">Completed</td>
+                <td class="enum-item-desc">El vehículo completó el recorrido y llegó a destino.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">4</td>
+                <td class="enum-item-name">Cancelled</td>
+                <td class="enum-item-desc">El viaje de campus fue cancelado.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ENUM: CampusTripPassengerStatus -->
+        <div class="enum-card">
+          <div class="enum-header">
+            <span class="enum-name">CampusTripPassengerStatus</span>
+            <span class="enum-path">Models/CampusTripStatus.cs</span>
+          </div>
+          <table class="enum-table">
+            <thead>
+              <tr>
+                <th>Valor</th>
+                <th>Nombre en C#</th>
+                <th>Significado / Momento en que ocurre</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="enum-val">1</td>
+                <td class="enum-item-name">Waiting</td>
+                <td class="enum-item-desc">Alumno solicitó unirse; en espera de aprobación del conductor.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">2</td>
+                <td class="enum-item-name">Accepted</td>
+                <td class="enum-item-desc">El conductor aceptó al alumno en su auto.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">3</td>
+                <td class="enum-item-name">Rejected</td>
+                <td class="enum-item-desc">El conductor rechazó la solicitud de parada (ej: ruta incompatible).</td>
+              </tr>
+              <tr>
+                <td class="enum-val">4</td>
+                <td class="enum-item-name">Cancelled</td>
+                <td class="enum-item-desc">El alumno canceló su solicitud o fue dado de baja.</td>
+              </tr>
+              <tr>
+                <td class="enum-val">5</td>
+                <td class="enum-item-name">Completed</td>
+                <td class="enum-item-desc">El alumno llegó a su destino y descendió satisfactoriamente.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- ─── FOOTER ─── -->
+      <footer class="docs-footer">
         <div>
-          <a href="#driver">Driver</a><br>
-          <a href="#passwordresettoken">PasswordResetToken</a><br>
-          <a href="#ride">Ride</a><br>
-          <a href="#ridepassenger">RidePassenger</a><br>
+          <strong>CarpoolApi Data Dictionary</strong> — Generado automáticamente a partir del código fuente de modelos C# y configuración Fluent EF Core en PostgreSQL.
         </div>
         <div>
-          <a href="#stoppoint">StopPoint</a><br>
-          <a href="#university">University</a><br>
-          <a href="#user">User</a><br>
+          Ecosistema Carpool • Última sincronización: 28 de Septiembre de 2026
         </div>
-        <div>
-          <a href="#vehicle">Vehicle</a><br>
-          <a href="#enums">Enums</a><br>
-        </div>
-      </div>
-    </section>
+      </footer>
 
-    <h2 id="driver">Driver</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>UserId</td><td>Guid</td><td class="no">No</td><td>FK - `User`</td><td>ID del usuario asociado a este perfil de conductor</td></tr>
-        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Indica si el conductor puede operar actualmente</td></tr>
-        <tr><td>LicenseNumber</td><td>string</td><td class="no">No</td><td>MaxLength(20)</td><td>Número de licencia de conducir</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="passwordresettoken">PasswordResetToken</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>UserId</td><td>Guid</td><td class="no">No</td><td>FK - `User`</td><td>Usuario asociado al token de recuperación</td></tr>
-        <tr><td>TokenHash</td><td>string</td><td class="no">No</td><td>-</td><td>Hash seguro del token</td></tr>
-        <tr><td>ExpiresAt</td><td>DateTime</td><td class="no">No</td><td>-</td><td>Fecha en que expira la validez del token</td></tr>
-        <tr><td>UsedAt</td><td>DateTime?</td><td class="yes">Sí</td><td>-</td><td>Fecha en que fue utilizado (nulo si sigue activo)</td></tr>
-        <tr><td>RequestIp</td><td>string?</td><td class="yes">Sí</td><td>-</td><td>Dirección IP desde la cual se solicitó la recuperación</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="ride">Ride</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>UniversityId</td><td>Guid</td><td class="no">No</td><td>FK - `University`</td><td>Universidad a la que corresponde el trayecto</td></tr>
-        <tr><td>OriginStopPointId</td><td>Guid</td><td class="no">No</td><td>FK - `StopPoint`</td><td>Paradero de inicio del viaje</td></tr>
-        <tr><td>DestinationStopPointId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `StopPoint`</td><td>Paradero de destino del viaje</td></tr>
-        <tr><td>DriverId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `Driver`</td><td>Conductor asignado al viaje. Nulo si está en búsqueda</td></tr>
-        <tr><td>VehicleId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `Vehicle`</td><td>Vehículo que se utilizará en el viaje</td></tr>
-        <tr><td>Direction</td><td>string</td><td class="no">No</td><td>MaxLength(20)</td><td>Dirección del trayecto ("ToUniversity" o "FromUniversity")</td></tr>
-        <tr><td>MaxSeats</td><td>int</td><td class="no">No</td><td>-</td><td>Capacidad máxima de asientos ofrecidos</td></tr>
-        <tr><td>CurrentSeats</td><td>int</td><td class="no">No</td><td>-</td><td>Asientos ocupados actualmente</td></tr>
-        <tr><td>Status</td><td>RideStatus</td><td class="no">No</td><td>Enum</td><td>Estado actual del viaje</td></tr>
-        <tr><td>StatusChangedAt</td><td>DateTime</td><td class="no">No</td><td>Default: UtcNow</td><td>Fecha de la última actualización de estado</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="ridepassenger">RidePassenger</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>RideId</td><td>Guid</td><td class="no">No</td><td>FK - `Ride`</td><td>Viaje al que se inscribe el pasajero</td></tr>
-        <tr><td>UserId</td><td>Guid</td><td class="no">No</td><td>FK - `User`</td><td>Usuario que viaja como pasajero</td></tr>
-        <tr><td>Status</td><td>RidePassengerStatus</td><td class="no">No</td><td>Enum</td><td>Estado del pasajero en este viaje específico</td></tr>
-        <tr><td>JoinedAt</td><td>DateTime</td><td class="no">No</td><td>-</td><td>Fecha en la que el pasajero se unió al viaje</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="stoppoint">StopPoint</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>UniversityId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `University`</td><td>Si es nulo, es paradero externo. Si no, pertenece a una u.</td></tr>
-        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Disponibilidad del punto de encuentro</td></tr>
-        <tr><td>Name</td><td>string</td><td class="no">No</td><td>MaxLength(100)</td><td>Nombre descriptivo del paradero</td></tr>
-        <tr><td>Latitude</td><td>double</td><td class="no">No</td><td>-</td><td>Coordenada de latitud</td></tr>
-        <tr><td>Longitude</td><td>double</td><td class="no">No</td><td>-</td><td>Coordenada de longitud</td></tr>
-        <tr><td>RadiusMeters</td><td>int</td><td class="no">No</td><td>-</td><td>Radio de tolerancia en metros para marcar llegada</td></tr>
-        <tr><td>Address</td><td>string</td><td class="no">No</td><td>MaxLength(255)</td><td>Dirección en texto del punto</td></tr>
-        <tr><td>IsPickupPoint</td><td>bool</td><td class="no">No</td><td>-</td><td>Habilitado como punto de recogida (origen)</td></tr>
-        <tr><td>IsDropoffPoint</td><td>bool</td><td class="no">No</td><td>-</td><td>Habilitado como punto de bajada (destino)</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="university">University</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Indica si la universidad está activa en el sistema</td></tr>
-        <tr><td>Name</td><td>string</td><td class="no">No</td><td>MaxLength(100)</td><td>Nombre oficial de la universidad</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="user">User</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>UniversityId</td><td>Guid?</td><td class="yes">Sí</td><td>FK - `University`</td><td>Referencia a la Universidad a la que pertenece el usuario</td></tr>
-        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Estado de cuenta del usuario (Activo/Inactivo)</td></tr>
-        <tr><td>FirstName</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Nombre del usuario</td></tr>
-        <tr><td>LastName</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Apellido del usuario</td></tr>
-        <tr><td>Email</td><td>string</td><td class="no">No</td><td>MaxLength(100)</td><td>Correo electrónico principal</td></tr>
-        <tr><td>IsEmailVerified</td><td>bool</td><td class="no">No</td><td>-</td><td>Indica si el correo electrónico principal fue verificado</td></tr>
-        <tr><td>PasswordHash</td><td>string</td><td class="no">No</td><td>MaxLength(255)</td><td>Contraseña encriptada (BCrypt)</td></tr>
-        <tr><td>UniversityEmail</td><td>string?</td><td class="yes">Sí</td><td>-</td><td>Correo electrónico institucional</td></tr>
-        <tr><td>IsUniversityEmailVerified</td><td>bool</td><td class="no">No</td><td>-</td><td>Indica si el correo institucional fue verificado</td></tr>
-        <tr><td>IsDriver</td><td>bool</td><td class="no">No</td><td>-</td><td>Bandera que define si este usuario también es un conductor</td></tr>
-        <tr><td>PhoneNumber</td><td>string?</td><td class="yes">Sí</td><td>MaxLength(20)</td><td>Número de contacto del usuario</td></tr>
-        <tr><td>LastLoginAt</td><td>DateTime?</td><td class="yes">Sí</td><td>-</td><td>Fecha del último inicio de sesión</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="vehicle">Vehicle</h2>
-    <table>
-      <thead><tr><th>Campo</th><th>Tipo C#</th><th>Nulo</th><th>Restricciones / Valores</th><th>Notas</th></tr></thead>
-      <tbody>
-        <tr><td>DriverId</td><td>Guid</td><td class="no">No</td><td>FK - `Driver`</td><td>Conductor propietario o asignado al vehículo</td></tr>
-        <tr><td>IsActive</td><td>bool</td><td class="no">No</td><td>Default: true</td><td>Indica si el vehículo está disponible</td></tr>
-        <tr><td>PlateNumber</td><td>string</td><td class="no">No</td><td>MaxLength(10)</td><td>Placa o patente del vehículo</td></tr>
-        <tr><td>Brand</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Marca del vehículo</td></tr>
-        <tr><td>Model</td><td>string</td><td class="no">No</td><td>MaxLength(50)</td><td>Modelo del vehículo</td></tr>
-        <tr><td>Color</td><td>string</td><td class="no">No</td><td>MaxLength(20)</td><td>Color del vehículo</td></tr>
-      </tbody>
-    </table>
-
-    <h2 id="enums">Enums usados en modelos</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>RideStatus</h3>
-        <ul>
-          <li>0 = Unknown</li>
-          <li>1 = WaitingForPassengers</li>
-          <li>2 = SearchingDriver</li>
-          <li>3 = DriverAssigned</li>
-          <li>4 = InProgress</li>
-          <li>5 = Completed</li>
-          <li>6 = Cancelled</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>RidePassengerStatus</h3>
-        <ul>
-          <li>0 = Unknown</li>
-          <li>1 = Joined</li>
-          <li>2 = Cancelled</li>
-          <li>3 = Boarded</li>
-          <li>4 = DroppedOff</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="footer">
-      Actualizado: 31 de mayo de 2026. Generado desde clases de dominio en <strong>Models</strong> y enums en <strong>Enums</strong>.
-    </div>
+    </main>
   </div>
 
-  <!-- Modal del Visor -->
+  <!-- ─── MODAL VISOR DE DIAGRAMA INTERACTIVO ─── -->
   <div class="modal" id="diagramModal">
     <div class="modal-header">
-      <h3>Visor de Diagrama Completo</h3>
-      <button class="close-btn" onclick="closeDiagram()">&times;</button>
+      <div class="modal-header-info">
+        <h3>Diagrama Entidad-Relación de Base de Datos</h3>
+        <span>Arrastra para desplazar (pan) • Rueda del mouse para zoom • Esc para salir</span>
+      </div>
+      <button class="close-btn" onclick="closeDiagram()" title="Cerrar modal">&times;</button>
     </div>
     <div class="viewer-area" id="viewerArea">
-      <img src="diagram.png" id="diagramImg" alt="Diagrama Completo" />
+      <img src="diagram.png" id="diagramImg" alt="Diagrama ER CarpoolApi" />
     </div>
     <div class="controls">
       <button onclick="zoom(0.25)">+ Zoom</button>
+      <span class="controls-indicator" id="zoomLevel">100%</span>
       <button onclick="zoom(-0.25)">- Zoom</button>
       <button onclick="resetZoom()">Restaurar</button>
     </div>
   </div>
 
+  <!-- ─── JAVASCRIPT: BUSCADOR & VISOR ─── -->
   <script>
+    // --- LIVE FILTER / SEARCH ---
+    const searchInput = document.getElementById('searchInput');
+    const entityCards = document.querySelectorAll('.entity-card');
+    const enumCards = document.querySelectorAll('.enum-card');
+    const navLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      
+      // Filter Entity Cards & Data rows
+      entityCards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        if (!q || text.includes(q)) {
+          card.style.display = '';
+          // Optionally highlight rows
+          const rows = card.querySelectorAll('tbody tr');
+          rows.forEach(r => {
+            if (!q || r.textContent.toLowerCase().includes(q)) {
+              r.style.display = '';
+            } else {
+              r.style.display = 'none';
+            }
+          });
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      // Filter Enum Cards
+      enumCards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        if (!q || text.includes(q)) {
+          card.style.display = '';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      // Filter Nav links
+      navLinks.forEach(link => {
+        const text = link.textContent.toLowerCase();
+        if (!q || text.includes(q)) {
+          link.style.display = '';
+        } else {
+          link.style.display = 'none';
+        }
+      });
+    });
+
+    // --- SCROLL SPY ACTIVE NAV LINK ---
+    window.addEventListener('scroll', () => {
+      let currentSectionId = '';
+      const sections = document.querySelectorAll('article.entity-card, div.callout, section.hero-card, div#enums');
+      const scrollPos = window.scrollY + 120;
+
+      sections.forEach(sec => {
+        const top = sec.offsetTop;
+        const height = sec.offsetHeight;
+        if (scrollPos >= top && scrollPos < top + height) {
+          currentSectionId = sec.getAttribute('id');
+        }
+      });
+
+      if (currentSectionId) {
+        navLinks.forEach(link => {
+          if (link.getAttribute('href') === '#' + currentSectionId) {
+            link.classList.add('active');
+          } else {
+            link.classList.remove('active');
+          }
+        });
+      }
+    });
+
+    // --- MODAL VIEWER WITH PAN & ZOOM ---
     const modal = document.getElementById('diagramModal');
     const img = document.getElementById('diagramImg');
     const area = document.getElementById('viewerArea');
-    const thumb = document.querySelector('.diagram-thumb');
+    const zoomLevelEl = document.getElementById('zoomLevel');
+    const previewThumb = document.querySelector('.diagram-preview-img');
     
     let scale = 1;
     let isDragging = false;
@@ -460,16 +2905,23 @@
 
     function openDiagram() {
       modal.classList.add('show');
-      img.src = thumb.src; // Asegurar que use la misma fuente
+      if (previewThumb && previewThumb.src) {
+        img.src = previewThumb.src;
+      }
       resetZoom();
+      document.body.style.overflow = 'hidden';
     }
 
     function closeDiagram() {
       modal.classList.remove('show');
+      document.body.style.overflow = '';
     }
 
     function updateTransform() {
       img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+      if (zoomLevelEl) {
+        zoomLevelEl.textContent = Math.round(scale * 100) + '%';
+      }
     }
 
     function zoom(delta) {
@@ -486,14 +2938,14 @@
       updateTransform();
     }
 
-    // Zoom con la rueda del ratón
+    // Wheel zoom
     area.addEventListener('wheel', (e) => {
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.15 : -0.15;
       zoom(delta);
-    });
+    }, { passive: false });
 
-    // Lógica para arrastrar (Pan)
+    // Drag / Pan
     area.addEventListener('mousedown', (e) => {
       isDragging = true;
       startX = e.clientX - translateX;
@@ -512,7 +2964,7 @@
       updateTransform();
     });
 
-    // Cerrar con tecla Escape
+    // Close on Escape key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeDiagram();
     });
