@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
+using Google.Apis.Auth;
 
 namespace CarpoolApi.Services;
 
@@ -25,11 +26,16 @@ public class AuthService : IAuthService
 
     public async Task<Result<TokenResponseDto>> LoginAsync(LoginDto loginDto)
     {
-        var user = await _context.Set<Models.User>().FirstOrDefaultAsync(u => (u.Email != null && u.Email == loginDto.Email) || (u.Dni != null && u.Dni == loginDto.Email));
+        var input = loginDto.Email?.Trim() ?? string.Empty;
+        var user = await _context.Set<Models.User>()
+            .Include(u => u.Drivers)
+            .FirstOrDefaultAsync(u => (u.Email != null && u.Email.ToLower() == input.ToLower()) || (u.Dni != null && u.Dni == input));
 
         if (user == null)
-        //MENSAHES DE ERROR EN ESPAÑOL
             return Result<TokenResponseDto>.Fail("Correo electrónico o contraseña inválidos.");
+
+        if (string.IsNullOrEmpty(user.PasswordHash))
+            return Result<TokenResponseDto>.Fail("Esta cuenta fue creada sin contraseña y registrada mediante Google. Por favor inicia sesión con el botón de Google.");
 
         bool isPasswordValid = BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash);
 
@@ -42,6 +48,98 @@ public class AuthService : IAuthService
         user.LastLoginAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
+        return Result<TokenResponseDto>.Ok(GenerateTokenResponse(user, false));
+    }
+
+    public async Task<Result<TokenResponseDto>> GoogleLoginAsync(GoogleLoginDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.IdToken))
+            return Result<TokenResponseDto>.Fail("Token de Google no proporcionado.");
+
+        GoogleJsonWebSignature.Payload payload;
+        try
+        {
+            var settings = new GoogleJsonWebSignature.ValidationSettings();
+            var clientId = _configuration["Google:ClientId"];
+            if (!string.IsNullOrWhiteSpace(clientId) && clientId != "TU_GOOGLE_CLIENT_ID_AQUI")
+            {
+                settings.Audience = new[] { clientId };
+            }
+            payload = await GoogleJsonWebSignature.ValidateAsync(dto.IdToken, settings);
+        }
+        catch (InvalidJwtException)
+        {
+            return Result<TokenResponseDto>.Fail("Token de Google inválido o expirado.");
+        }
+        catch (Exception ex)
+        {
+            return Result<TokenResponseDto>.Fail($"Error al validar con Google: {ex.Message}");
+        }
+
+        if (string.IsNullOrWhiteSpace(payload.Email) || !payload.Email.Trim().EndsWith("@virtual.upt.pe", StringComparison.OrdinalIgnoreCase))
+        {
+            return Result<TokenResponseDto>.Fail("Acceso restringido: Solo se permiten correos institucionales con dominio @virtual.upt.pe.");
+        }
+
+        if (!payload.EmailVerified)
+        {
+            return Result<TokenResponseDto>.Fail("El correo institucional de Google no se encuentra verificado.");
+        }
+
+        var googleId = payload.Subject;
+        var normalizedEmail = payload.Email.Trim().ToLowerInvariant();
+
+        var user = await _context.Set<Models.User>()
+            .Include(u => u.Drivers)
+            .FirstOrDefaultAsync(u => u.GoogleId == googleId || u.Email.ToLower() == normalizedEmail);
+
+        bool isNewUser = false;
+
+        if (user == null)
+        {
+            isNewUser = true;
+            user = new Models.User
+            {
+                FirstName = !string.IsNullOrWhiteSpace(payload.GivenName) ? payload.GivenName.Trim() : (payload.Name ?? "Usuario").Trim(),
+                LastName = !string.IsNullOrWhiteSpace(payload.FamilyName) ? payload.FamilyName.Trim() : string.Empty,
+                Email = normalizedEmail,
+                IsEmailVerified = true,
+                GoogleId = googleId,
+                AuthProvider = "Google",
+                ProfilePictureUrl = payload.Picture,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                LastLoginAt = DateTime.UtcNow
+            };
+
+            _context.Set<Models.User>().Add(user);
+        }
+        else
+        {
+            if (!user.IsActive)
+                return Result<TokenResponseDto>.Fail("La cuenta de usuario está deshabilitada.");
+
+            if (string.IsNullOrEmpty(user.GoogleId))
+            {
+                user.GoogleId = googleId;
+            }
+
+            if (string.IsNullOrEmpty(user.ProfilePictureUrl) && !string.IsNullOrEmpty(payload.Picture))
+            {
+                user.ProfilePictureUrl = payload.Picture;
+            }
+
+            user.IsEmailVerified = true;
+            user.LastLoginAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Result<TokenResponseDto>.Ok(GenerateTokenResponse(user, isNewUser));
+    }
+
+    private TokenResponseDto GenerateTokenResponse(Models.User user, bool isNewUser)
+    {
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!);
         var claims = new List<Claim>
@@ -51,18 +149,18 @@ public class AuthService : IAuthService
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim("FirstName", user.FirstName),
             new Claim("LastName", user.LastName),
+            new Claim("Dni", user.Dni ?? string.Empty),
             new Claim("UniversityId", user.UniversityId?.ToString() ?? string.Empty),
-            new Claim("UniversityEmail", user.UniversityEmail ?? string.Empty)
+            new Claim("AuthProvider", user.AuthProvider),
+            new Claim("ProfilePictureUrl", user.ProfilePictureUrl ?? string.Empty),
+            new Claim("IsProfileComplete", user.IsProfileComplete.ToString().ToLower())
         };
+
+        claims.Add(new Claim(ClaimTypes.Role, "User"));
 
         if (user.IsAdmin)
         {
             claims.Add(new Claim(ClaimTypes.Role, "Admin"));
-        }
-
-        if (user.IsDriver)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, "Driver"));
         }
 
         if (user.IsBusDriver)
@@ -70,9 +168,31 @@ public class AuthService : IAuthService
             claims.Add(new Claim(ClaimTypes.Role, "BusDriver"));
         }
 
+        bool isInternalDriver = false;
+        bool isExternalDriver = false;
+
+        if (user.IsDriver)
+        {
+            bool hasAgreement = user.Drivers != null && user.Drivers.Any(d => d.IsActive && d.AgreementId.HasValue);
+            if (hasAgreement || !user.UniversityId.HasValue)
+            {
+                isExternalDriver = true;
+                claims.Add(new Claim(ClaimTypes.Role, "ExternalDriver"));
+                claims.Add(new Claim("DriverType", "External"));
+            }
+            else
+            {
+                isInternalDriver = true;
+                claims.Add(new Claim(ClaimTypes.Role, "InternalDriver"));
+                claims.Add(new Claim("DriverType", "Internal"));
+            }
+        }
+
         claims.Add(new Claim("IsAdmin", user.IsAdmin.ToString().ToLower()));
         claims.Add(new Claim("IsDriver", user.IsDriver.ToString().ToLower()));
         claims.Add(new Claim("IsBusDriver", user.IsBusDriver.ToString().ToLower()));
+        claims.Add(new Claim("IsInternalDriver", isInternalDriver.ToString().ToLower()));
+        claims.Add(new Claim("IsExternalDriver", isExternalDriver.ToString().ToLower()));
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
@@ -86,11 +206,13 @@ public class AuthService : IAuthService
         var token = tokenHandler.CreateToken(tokenDescriptor);
         var tokenString = tokenHandler.WriteToken(token);
 
-        return Result<TokenResponseDto>.Ok(new TokenResponseDto
+        return new TokenResponseDto
         {
             Token = tokenString,
-            Expiration = tokenDescriptor.Expires.Value
-        });
+            Expiration = tokenDescriptor.Expires.Value,
+            IsProfileComplete = user.IsProfileComplete,
+            IsNewUser = isNewUser
+        };
     }
 
     public async Task<Result<ResetPasswordResponseDto>> RequestPasswordResetAsync(string email, string? requestIp = null)

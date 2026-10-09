@@ -29,6 +29,19 @@ public class AuthController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("google")]
+    [ProducesResponseType(typeof(Result<TokenResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<TokenResponseDto>), StatusCodes.Status400BadRequest)]
+    [SwaggerOperation(Summary = "Inicia sesión o registra usuario mediante Google Sign-In con verificación de correo @virtual.upt.pe")]
+    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginDto googleLoginDto)
+    {
+        var result = await _authService.GoogleLoginAsync(googleLoginDto);
+        if (!result.IsSuccess)
+            return BadRequest(result);
+
+        return Ok(result.Value);
+    }
+
     [HttpPost("forgot-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [SwaggerOperation(Summary = "Envia un correo con el token para resetear la contraseña, por ahora lo envio en la respuesta de este endpoint")]

@@ -134,7 +134,6 @@ public class RidePassengerDetailDto
     public string LastName { get; set; } = string.Empty;
     public string FullName => $"{FirstName} {LastName}".Trim();
     public string Email { get; set; } = string.Empty;
-    public string? UniversityEmail { get; set; }
     public string? PhoneNumber { get; set; }
     public RidePassengerStatus PassengerStatus { get; set; }
     public string PassengerStatusDescription => PassengerStatus.ToString();

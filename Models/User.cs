@@ -19,9 +19,7 @@ public class User : BaseEntity
     public bool IsEmailVerified { get; set; }
 
     [MaxLength(255)]
-    public string PasswordHash { get; set; } = string.Empty;
-    public string? UniversityEmail { get; set; }
-    public bool IsUniversityEmailVerified { get; set; }
+    public string? PasswordHash { get; set; }
     public bool IsDriver { get; set; }
     public bool IsAdmin { get; set; } = false;
     public bool IsBusDriver { get; set; } = false;
@@ -31,7 +29,20 @@ public class User : BaseEntity
 
     [MaxLength(20)]
     public string? PhoneNumber { get; set; }
+
+    [MaxLength(50)]
+    public string? GoogleId { get; set; }
+
+    [MaxLength(20)]
+    public string AuthProvider { get; set; } = "Local";
+
+    [MaxLength(500)]
+    public string? ProfilePictureUrl { get; set; }
+
     public DateTime? LastLoginAt { get; set; }
+
+    [NotMapped]
+    public bool IsProfileComplete => !string.IsNullOrWhiteSpace(Dni) && UniversityId.HasValue;
 
     [ForeignKey(nameof(UniversityId))]
     public University? University { get; set; }

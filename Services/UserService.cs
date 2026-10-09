@@ -22,6 +22,7 @@ public class UserService : IUserService
     {
         var query = _context.Users
             .Include(u => u.University)
+            .Include(u => u.Drivers)
             .AsNoTracking()
             .Where(u => 
                 (string.IsNullOrEmpty(fullName) || u.FirstName.ToLower().Contains(fullName.ToLower()) || u.LastName.ToLower().Contains(fullName.ToLower())) &&
@@ -29,42 +30,70 @@ public class UserService : IUserService
             );
         var totalRecords = await query.CountAsync();
         
-        var users = await query
+        var userEntities = await query
             .OrderBy(u => u.FirstName)
                 .ThenBy(u => u.LastName)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
-            .Select(u => MapToDto(u))
             .ToListAsync();
+
+        var users = userEntities.Select(u => MapToDto(u)).ToList();
 
         return PagedResult<IEnumerable<UsersDto>>.Ok(users, pageNumber, pageSize, totalRecords);
     }
 
     public async Task<Result<UserDto>> GetUserByIdAsync(Guid id)
     {
-        var user = await _context.Users
-            .Where(u => u.Id == id)
-            .Select(u => new UserDto
+        var userEntity = await _context.Users
+            .Include(u => u.University)
+            .Include(u => u.Drivers)
+            .FirstOrDefaultAsync(u => u.Id == id);
+
+        if (userEntity == null)
+            return Result<UserDto>.Fail("Usuario no encontrado");
+
+        bool hasAgreement = userEntity.Drivers != null && userEntity.Drivers.Any(d => d.IsActive && d.AgreementId.HasValue);
+        bool isInternal = userEntity.IsDriver && userEntity.UniversityId.HasValue && !hasAgreement;
+        bool isExternal = userEntity.IsDriver && (hasAgreement || !userEntity.UniversityId.HasValue);
+
+        var roles = new List<string> { "User" };
+        if (userEntity.IsAdmin) roles.Add("Admin");
+        if (userEntity.IsBusDriver) roles.Add("BusDriver");
+        if (isInternal) roles.Add("InternalDriver");
+        if (isExternal) roles.Add("ExternalDriver");
+
+        var driver = userEntity.Drivers?.FirstOrDefault(d => d.IsActive) ?? userEntity.Drivers?.FirstOrDefault();
+
+        var user = new UserDto
+        {
+            Id = userEntity.Id,
+            FirstName = userEntity.FirstName,
+            LastName = userEntity.LastName,
+            Email = userEntity.Email,
+            IsEmailVerified = userEntity.IsEmailVerified,
+            IsDriver = userEntity.IsDriver,
+            IsAdmin = userEntity.IsAdmin,
+            IsBusDriver = userEntity.IsBusDriver,
+            IsInternalDriver = isInternal,
+            IsExternalDriver = isExternal,
+            Roles = roles,
+            Dni = userEntity.Dni,
+            PhoneNumber = userEntity.PhoneNumber,
+            AuthProvider = userEntity.AuthProvider,
+            ProfilePictureUrl = userEntity.ProfilePictureUrl,
+            IsProfileComplete = userEntity.IsProfileComplete,
+            UniversityId = userEntity.UniversityId,
+            UniversityName = userEntity.University != null ? userEntity.University.Name : string.Empty,
+            Driver = driver != null ? new DriverDto
             {
-                Id = u.Id,
-                FirstName = u.FirstName,
-                LastName = u.LastName,
-                Email = u.Email,
-                IsEmailVerified = u.IsEmailVerified,
-                IsDriver = u.IsDriver,
-                PhoneNumber = u.PhoneNumber,
-                UniversityId = u.UniversityId,
-                UniversityName = u.University != null ? u.University.Name : string.Empty,
-                Driver = u.Drivers.Select(d => new DriverDto
-                {
-                    Id = d.Id,
-                    CreatedAt = d.CreatedAt,
-                    IsActive = d.IsActive,
-                    LicenseNumber = d.LicenseNumber
-                }).FirstOrDefault()
-            }).FirstOrDefaultAsync();
+                Id = driver.Id,
+                CreatedAt = driver.CreatedAt,
+                IsActive = driver.IsActive,
+                LicenseNumber = driver.LicenseNumber
+            } : null
+        };
         
-        if (user?.Driver != null)
+        if (user.Driver != null)
         {
             var vehicle = await _context.Vehicles
                 .Where(v => v.DriverId == user.Driver.Id)
@@ -80,23 +109,38 @@ public class UserService : IUserService
             user.Vehicle = vehicle;
         }
 
-        return user != null ? Result<UserDto>.Ok(user) : Result<UserDto>.Fail("Usuario no encontrado");
+        return Result<UserDto>.Ok(user);
     }
 
     public async Task<Result<bool>> CreateUserAsync(CreateUserDto dto)
     {
-        var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        if (string.IsNullOrWhiteSpace(dto.Email) || !dto.Email.Trim().EndsWith("@virtual.upt.pe", StringComparison.OrdinalIgnoreCase))
+            return Result<bool>.Fail("Solo se permiten correos institucionales con dominio @virtual.upt.pe");
+
+        var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+        var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
         if (existingUser != null)
-            return Result<bool>.Fail("Email is already registered");
+            return Result<bool>.Fail("El correo electrónico ya está registrado.");
+
+        if (!string.IsNullOrWhiteSpace(dto.Dni))
+        {
+            var dniTrimmed = dto.Dni.Trim();
+            var existingDni = await _context.Users.FirstOrDefaultAsync(u => u.Dni == dniTrimmed);
+            if (existingDni != null)
+                return Result<bool>.Fail("El DNI ingresado ya se encuentra registrado.");
+        }
 
         var user = new User
         {
-            FirstName = dto.FirstName,
-            LastName = dto.LastName,
-            Email = dto.Email,
+            FirstName = dto.FirstName.Trim(),
+            LastName = dto.LastName.Trim(),
+            Email = normalizedEmail,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+            Dni = string.IsNullOrWhiteSpace(dto.Dni) ? null : dto.Dni.Trim(),
             PhoneNumber = dto.PhoneNumber,
             UniversityId = dto.UniversityId,
+            ProfilePictureUrl = dto.ProfilePictureUrl,
+            AuthProvider = "Local",
             IsActive = true
         };
 
@@ -112,10 +156,20 @@ public class UserService : IUserService
         if (user == null)
             return Result<bool>.Fail("User not found");
 
-        if (dto.FirstName != null) user.FirstName = dto.FirstName;
-        if (dto.LastName != null) user.LastName = dto.LastName;
-        if (dto.PhoneNumber != null) user.PhoneNumber = dto.PhoneNumber;
+        if (dto.FirstName != null) user.FirstName = dto.FirstName.Trim();
+        if (dto.LastName != null) user.LastName = dto.LastName.Trim();
+        if (dto.PhoneNumber != null) user.PhoneNumber = dto.PhoneNumber.Trim();
+        if (dto.ProfilePictureUrl != null) user.ProfilePictureUrl = dto.ProfilePictureUrl.Trim();
         if (dto.UniversityId.HasValue) user.UniversityId = dto.UniversityId;
+
+        if (!string.IsNullOrWhiteSpace(dto.Dni))
+        {
+            var dniTrimmed = dto.Dni.Trim();
+            var dniExists = await _context.Users.AnyAsync(u => u.Dni == dniTrimmed && u.Id != id);
+            if (dniExists)
+                return Result<bool>.Fail("El DNI ya se encuentra registrado por otro usuario.");
+            user.Dni = dniTrimmed;
+        }
 
         user.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
@@ -298,6 +352,16 @@ public class UserService : IUserService
 
     private static UsersDto MapToDto(User user)
     {
+        bool hasAgreement = user.Drivers != null && user.Drivers.Any(d => d.IsActive && d.AgreementId.HasValue);
+        bool isInternal = user.IsDriver && user.UniversityId.HasValue && !hasAgreement;
+        bool isExternal = user.IsDriver && (hasAgreement || !user.UniversityId.HasValue);
+
+        var roles = new List<string> { "User" };
+        if (user.IsAdmin) roles.Add("Admin");
+        if (user.IsBusDriver) roles.Add("BusDriver");
+        if (isInternal) roles.Add("InternalDriver");
+        if (isExternal) roles.Add("ExternalDriver");
+
         return new UsersDto
         {
             Id = user.Id,
@@ -306,7 +370,16 @@ public class UserService : IUserService
             Email = user.Email,
             IsEmailVerified = user.IsEmailVerified,
             IsDriver = user.IsDriver,
+            IsAdmin = user.IsAdmin,
+            IsBusDriver = user.IsBusDriver,
+            IsInternalDriver = isInternal,
+            IsExternalDriver = isExternal,
+            Roles = roles,
+            Dni = user.Dni,
             PhoneNumber = user.PhoneNumber,
+            AuthProvider = user.AuthProvider,
+            ProfilePictureUrl = user.ProfilePictureUrl,
+            IsProfileComplete = user.IsProfileComplete,
             UniversityId = user.UniversityId,
             UniversityName = user.University?.Name ?? string.Empty
         };

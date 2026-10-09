@@ -29,8 +29,16 @@ public class ApplicationDbContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.Entity<User>()
+            .HasIndex(u => u.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<User>()
             .HasIndex(u => u.Dni)
-            .IsUnique(false);
+            .IsUnique();
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.GoogleId)
+            .IsUnique();
 
         modelBuilder.Entity<RidePassenger>()
             .HasIndex(rp => new { rp.UserId, rp.RideId })

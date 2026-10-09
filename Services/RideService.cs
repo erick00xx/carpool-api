@@ -88,7 +88,6 @@ public class RideService : IRideService
                     FirstName = rp.User.FirstName,
                     LastName = rp.User.LastName,
                     Email = rp.User.Email,
-                    UniversityEmail = rp.User.UniversityEmail,
                     PhoneNumber = rp.User.PhoneNumber,
                     PassengerStatus = rp.Status,
                     JoinedAt = rp.JoinedAt
@@ -356,7 +355,6 @@ public class RideService : IRideService
                     FirstName = rp.User.FirstName,
                     LastName = rp.User.LastName,
                     Email = rp.User.Email,
-                    UniversityEmail = rp.User.UniversityEmail,
                     PhoneNumber = rp.User.PhoneNumber,
                     PassengerStatus = rp.Status,
                     JoinedAt = rp.JoinedAt

@@ -21,8 +21,12 @@ public class CreateUserDto
     [MinLength(6)]
     public string Password { get; set; } = string.Empty;
 
+    [MaxLength(20)]
+    public string? Dni { get; set; }
+
     public string? PhoneNumber { get; set; }
     public Guid? UniversityId { get; set; }
+    public string? ProfilePictureUrl { get; set; }
 }
 public class UsersDto
 {
@@ -32,7 +36,16 @@ public class UsersDto
     public string Email { get; set; } = string.Empty;
     public bool IsEmailVerified { get; set; }
     public bool IsDriver { get; set; }
+    public bool IsAdmin { get; set; }
+    public bool IsBusDriver { get; set; }
+    public bool IsInternalDriver { get; set; }
+    public bool IsExternalDriver { get; set; }
+    public List<string> Roles { get; set; } = new();
+    public string? Dni { get; set; }
     public string? PhoneNumber { get; set; }
+    public string AuthProvider { get; set; } = "Local";
+    public string? ProfilePictureUrl { get; set; }
+    public bool IsProfileComplete { get; set; }
     public Guid? UniversityId { get; set; }
     public string UniversityName { get; set; } = string.Empty;
 }
@@ -45,7 +58,16 @@ public class UserDto
     public string Email { get; set; } = string.Empty;
     public bool IsEmailVerified { get; set; }
     public bool IsDriver { get; set; }
+    public bool IsAdmin { get; set; }
+    public bool IsBusDriver { get; set; }
+    public bool IsInternalDriver { get; set; }
+    public bool IsExternalDriver { get; set; }
+    public List<string> Roles { get; set; } = new();
+    public string? Dni { get; set; }
     public string? PhoneNumber { get; set; }
+    public string AuthProvider { get; set; } = "Local";
+    public string? ProfilePictureUrl { get; set; }
+    public bool IsProfileComplete { get; set; }
     public Guid? UniversityId { get; set; }
     public string UniversityName { get; set; } = string.Empty;
     public DriverDto? Driver { get; set; }

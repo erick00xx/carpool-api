@@ -12,5 +12,11 @@ public class UpdateUserDto
 
     public string? PhoneNumber { get; set; }
     
+    [MaxLength(20)]
+    public string? Dni { get; set; }
+
+    [MaxLength(500)]
+    public string? ProfilePictureUrl { get; set; }
+
     public Guid? UniversityId { get; set; }
 }
