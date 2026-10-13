@@ -160,5 +160,7 @@ app.UseStaticFiles();
 
 app.MapControllers();
 app.MapHub<RideHub>("/hubs/ride");
+app.MapHub<CampusTripHub>("/hubs/campustrip");
+app.MapHub<UniversityBusHub>("/hubs/bus");
 
 app.Run();

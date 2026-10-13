@@ -285,6 +285,73 @@ public class BusStatusUpdatedEvent
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
+// =========================================================================
+// NUEVOS EVENTOS SIGNALR PARA READY, REUBICACIÓN Y UBICACIÓN EN VIVO
+// =========================================================================
 
+/// <summary>
+/// Emitido al grupo del ride cuando un pasajero cambia su estado de preparado/listo (Ready).
+/// </summary>
+public class PassengerReadyStatusEvent
+{
+    public Guid RideId { get; set; }
+    public Guid PassengerUserId { get; set; }
+    public string PassengerFirstName { get; set; } = string.Empty;
+    public RidePassengerStatus Status { get; set; }
+    public int ReadyCount { get; set; }
+    public int TotalPassengers { get; set; }
+    public bool AllPassengersReady { get; set; }
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+}
 
+/// <summary>
+/// Emitido al grupo del ride cuando alguien abandona y los pasajeros en Ready se revierten a Joined.
+/// </summary>
+public class RidePassengersUnreadiedEvent
+{
+    public Guid RideId { get; set; }
+    public string Reason { get; set; } = "Un pasajero abandonó el grupo. El estado de preparación ha sido reiniciado a búsqueda de pasajeros.";
+    public List<Guid> UnreadiedPassengerUserIds { get; set; } = [];
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+}
 
+/// <summary>
+/// Emitido al grupo de un ride cuando es fusionado/reubicado en otro ride compatible.
+/// </summary>
+public class RideMergedEvent
+{
+    public Guid SourceRideId { get; set; }
+    public Guid TargetRideId { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public int NewCurrentSeats { get; set; }
+    public int MaxSeats { get; set; }
+    public DateTime MergedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido al grupo del ride en tiempo real con la ubicación GPS del vehículo del conductor.
+/// </summary>
+public class RideLocationUpdatedEvent
+{
+    public Guid RideId { get; set; }
+    public Guid? DriverId { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double? Heading { get; set; }
+    public double? Speed { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Emitido a los ocupantes de un CampusTrip con la ubicación GPS en vivo del vehículo del compañero conductor.
+/// </summary>
+public class CampusTripLocationUpdatedEvent
+{
+    public Guid CampusTripId { get; set; }
+    public Guid? DriverUserId { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double? Heading { get; set; }
+    public double? Speed { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}

@@ -37,4 +37,10 @@ public interface ICampusTripService
     // CONSULTA DE ESTADO ACTIVO
     // ==========================================
     Task<Result<MyActiveCampusTripDto>> GetMyActiveTripAsync(Guid userId);
+
+    // ==========================================
+    // RASTREO DE UBICACIÓN EN TIEMPO REAL
+    // ==========================================
+    Task<Result<CampusTripLocationDto>> UpdateTripLocationAsync(Guid campusTripId, Guid driverUserId, UpdateCampusTripLocationDto dto);
+    Task<Result<CampusTripLocationDto>> GetTripLocationAsync(Guid campusTripId);
 }

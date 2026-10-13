@@ -204,6 +204,72 @@ public class RideSearchController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("passenger/ready")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Pasajero. Marca al pasajero como preparado/listo. Si todos los pasajeros del grupo están listos, inicia automáticamente la búsqueda de conductor.")]
+    public async Task<IActionResult> SetPassengerReady()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.SetPassengerReadyAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("passenger/unready")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Pasajero. Cancela el estado de preparado/listo del pasajero si aún no todos estaban listos.")]
+    public async Task<IActionResult> SetPassengerUnready()
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.SetPassengerUnreadyAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("driver/location")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Conductor. Envía la ubicación GPS en vivo del vehículo para seguimiento en mapa y emisión en tiempo real por SignalR.")]
+    public async Task<IActionResult> UpdateRideLocation([FromBody] UpdateRideLocationDto dto, [FromQuery] Guid? rideId = null)
+    {
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var driverUserId))
+        {
+            return Unauthorized(new { error = "No estás autenticado xde" });
+        }
+
+        var result = await _rideSearchService.UpdateRideLocationAsync(driverUserId, rideId, dto);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("rides/{rideId}/location")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Rol: Pasajeros/Chofer. Endpoint de emergencia para consultar manualmente la última ubicación GPS conocida del vehículo en el ride.")]
+    public async Task<IActionResult> GetRideLocation(Guid rideId)
+    {
+        var result = await _rideSearchService.GetRideLocationAsync(rideId);
+        if (!result.IsSuccess)
+            return NotFound(result.Error);
+
+        return Ok(result.Value);
+    }
+
     [HttpPost("ENDPOINT_PARA_PRUEBAS/marcar-todos-rides-completados")]
     [SwaggerOperation(Summary = "Endpoint para pruebas: Marca todos los rides como completados. para poder volver a emparejar. ")]
     public async Task<IActionResult> CompleteAllRides()

@@ -227,3 +227,41 @@ public class UserRideHistoryDetailDto
 
     public List<RidePassengerDetailDto> Passengers { get; set; } = new List<RidePassengerDetailDto>();
 }
+
+/// <summary>
+/// DTO enviado por el conductor para actualizar la ubicación GPS de su vehículo en el viaje.
+/// </summary>
+public class UpdateRideLocationDto
+{
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double? Heading { get; set; }
+    public double? Speed { get; set; }
+}
+
+/// <summary>
+/// DTO de respuesta para consultar la ubicación GPS en vivo de un viaje.
+/// </summary>
+public class RideLocationDto
+{
+    public Guid RideId { get; set; }
+    public Guid? DriverId { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public DateTime? LastLocationUpdate { get; set; }
+    public string Status { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// DTO de respuesta al marcarse un pasajero como preparado/listo.
+/// </summary>
+public class PassengerReadyResponseDto
+{
+    public Guid RideId { get; set; }
+    public Guid PassengerUserId { get; set; }
+    public RidePassengerStatus Status { get; set; }
+    public int ReadyCount { get; set; }
+    public int TotalPassengers { get; set; }
+    public bool AllPassengersReady { get; set; }
+    public string Message { get; set; } = string.Empty;
+}

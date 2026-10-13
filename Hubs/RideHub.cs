@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CarpoolApi.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
@@ -68,6 +69,28 @@ public class RideHub : Hub
 
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
         Console.WriteLine($"[SignalR] Usuario {userId} salió del grupo {groupName}.");
+    }
+
+    /// <summary>
+    /// Permite al conductor emitir la ubicación GPS de su vehículo en tiempo real por WebSocket
+    /// a todos los pasajeros miembros del grupo del ride.
+    /// </summary>
+    public async Task SendRideLocation(Guid rideId, double latitude, double longitude, double? heading = null, double? speed = null)
+    {
+        var groupName = GetRideGroupName(rideId);
+        var userIdClaim = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        Guid? driverUserId = Guid.TryParse(userIdClaim, out var parsedGuid) ? parsedGuid : null;
+
+        await Clients.Group(groupName).SendAsync("RideLocationUpdated", new RideLocationUpdatedEvent
+        {
+            RideId = rideId,
+            DriverId = driverUserId,
+            Latitude = latitude,
+            Longitude = longitude,
+            Heading = heading,
+            Speed = speed,
+            UpdatedAt = DateTime.UtcNow
+        });
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

@@ -59,7 +59,7 @@ public class RideSearchService : IRideSearchService
 
         var userHasActiveRide = await _context.RidePassengers
             .AnyAsync(rp => rp.UserId == userId 
-                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready || rp.Status == RidePassengerStatus.Boarded)
                 && (rp.Ride.Status == RideStatus.WaitingForPassengers || rp.Ride.Status == RideStatus.SearchingDriver || rp.Ride.Status == RideStatus.DriverAssigned || rp.Ride.Status == RideStatus.InProgress));
 
         if (userHasActiveRide)
@@ -72,7 +72,7 @@ public class RideSearchService : IRideSearchService
                 && r.MaxSeats == request.MaxSeats // Coincide capacidad
                 && r.CurrentSeats < r.MaxSeats
                 && (r.Status == RideStatus.WaitingForPassengers || r.Status == RideStatus.DriverAssigned)
-                && r.RidePassengers.All(rp => rp.UserId != userId || (rp.Status != RidePassengerStatus.Joined && rp.Status != RidePassengerStatus.Boarded)) // Aseguramos que el usuario no esté activo en ese ride
+                && r.RidePassengers.All(rp => rp.UserId != userId || (rp.Status != RidePassengerStatus.Joined && rp.Status != RidePassengerStatus.Ready && rp.Status != RidePassengerStatus.Boarded)) // Aseguramos que el usuario no esté activo en ese ride
                 && r.DriverId != userId // Aseguramos que el usuario no sea el conductor
                 && r.CreatedAt >= DateTime.UtcNow.AddMinutes(-10)) // Solo consideramos rides creados en los últimos 10 minutos
             .OrderBy(r => r.CreatedAt)
@@ -142,7 +142,7 @@ public class RideSearchService : IRideSearchService
                             r.TotalPrice,
                             StopPointName = r.OriginStopPoint.Name,
                             PassengerNames = r.RidePassengers
-                                .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                                .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready || rp.Status == RidePassengerStatus.Boarded)
                                 .Select(rp => rp.User.FirstName).ToList()
                         })
                         .FirstOrDefaultAsync();
@@ -257,7 +257,7 @@ public class RideSearchService : IRideSearchService
                 StopPointName = nearestStopPoint.StopPoint.Name,
                 CreatedAt = r.CreatedAt,
                 PassengerNames = r.RidePassengers
-                    .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                    .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready || rp.Status == RidePassengerStatus.Boarded)
                     .Select(rp => rp.User.FirstName).ToList(),
                 TotalPrice = r.TotalPrice,
                 PricePerPassenger = r.CurrentSeats > 0 ? r.TotalPrice / r.CurrentSeats : 0
@@ -510,6 +510,7 @@ public class RideSearchService : IRideSearchService
                     || rp.Ride.Status == RideStatus.SearchingDriver 
                     || rp.Ride.Status == RideStatus.DriverAssigned)
                 && (rp.Status == RidePassengerStatus.Joined 
+                    || rp.Status == RidePassengerStatus.Ready
                     || rp.Status == RidePassengerStatus.Boarded));
 
         if (activePassenger == null)
@@ -530,10 +531,37 @@ public class RideSearchService : IRideSearchService
         activePassenger.Status = RidePassengerStatus.Cancelled;
         await _context.SaveChangesAsync();
 
+        // Si otros pasajeros en el ride ya se habían marcado como 'Ready', al salir este pasajero
+        // deben regresar al estado anterior 'Joined' y tener la oportunidad de continuar la búsqueda o marcar Ready nuevamente.
+        var readyPassengers = await _context.RidePassengers
+            .Where(rp => rp.RideId == targetRideId && rp.Status == RidePassengerStatus.Ready)
+            .ToListAsync();
+
+        if (readyPassengers.Count > 0)
+        {
+            foreach (var rp in readyPassengers)
+            {
+                rp.Status = RidePassengerStatus.Joined;
+            }
+            await _context.SaveChangesAsync();
+
+            var rideGroup = RideHub.GetRideGroupName(targetRideId);
+            await _hubContext.Clients.Group(rideGroup).SendAsync("RidePassengersUnreadied", new RidePassengersUnreadiedEvent
+            {
+                RideId = targetRideId,
+                Reason = "Un pasajero abandonó el grupo. El estado de preparación ha sido reiniciado a búsqueda de pasajeros.",
+                UnreadiedPassengerUserIds = readyPassengers.Select(rp => rp.UserId).ToList(),
+                Timestamp = DateTime.UtcNow
+            });
+        }
+
         var updateRowsAffected = await _context.Rides
             .Where(r => r.Id == targetRideId && r.CurrentSeats > 0)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(r => r.CurrentSeats, r => r.CurrentSeats - 1)
+                .SetProperty(r => r.MaxSeats, r => 
+                    r.DriverId != null ? r.MaxSeats : 4 // Restaura capacidad a 4 si no hay chofer para permitir que más pasajeros se unan
+                )
                 .SetProperty(r => r.Status, r => 
                     r.CurrentSeats - 1 == 0 
                         ? RideStatus.Cancelled 
@@ -557,9 +585,13 @@ public class RideSearchService : IRideSearchService
                             r.CurrentSeats,
                             r.MaxSeats,
                             r.Status,
+                            r.OriginStopPointId,
+                            r.DestinationStopPointId,
+                            r.UniversityId,
+                            r.DriverId,
                             r.TotalPrice,
                             PassengerNames = r.RidePassengers
-                                .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                                .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready || rp.Status == RidePassengerStatus.Boarded)
                                 .Select(rp => rp.User.FirstName).ToList()
                         })
                         .FirstOrDefaultAsync();
@@ -608,6 +640,103 @@ public class RideSearchService : IRideSearchService
                             Reason = "El ride volvió a fase de espera de pasajeros."
                         });
                     }
+
+                    // --- REUBICACIÓN / FUSIÓN AUTOMÁTICA EN SEGUNDO PLANO ---
+                    // Si el ride actual quedó sin chofer y en búsqueda, evaluamos si existe otro ride con la misma ruta
+                    // cuyos pasajeros quepan COMPLETOS en los huecos disponibles (sin romper grupos ni dejar a nadie solo).
+                    if (updatedRideSnapshot.DriverId == null && updatedRideSnapshot.Status == RideStatus.WaitingForPassengers && updatedRideSnapshot.CurrentSeats > 0)
+                    {
+                        int availableSlots = updatedRideSnapshot.MaxSeats - updatedRideSnapshot.CurrentSeats;
+                        if (availableSlots > 0)
+                        {
+                            var candidateOtherRide = await _context.Rides
+                                .Include(r => r.RidePassengers)
+                                .Include(r => r.OriginStopPoint)
+                                .Where(r => r.Id != targetRideId
+                                    && r.OriginStopPointId == updatedRideSnapshot.OriginStopPointId
+                                    && r.DestinationStopPointId == updatedRideSnapshot.DestinationStopPointId
+                                    && r.UniversityId == updatedRideSnapshot.UniversityId
+                                    && r.DriverId == null
+                                    && (r.Status == RideStatus.WaitingForPassengers || r.Status == RideStatus.SearchingDriver)
+                                    && r.CurrentSeats > 0
+                                    && r.CurrentSeats <= availableSlots)
+                                .OrderByDescending(r => r.CurrentSeats)
+                                .ThenBy(r => r.CreatedAt)
+                                .FirstOrDefaultAsync();
+
+                            if (candidateOtherRide != null)
+                            {
+                                var passengersToMove = candidateOtherRide.RidePassengers
+                                    .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
+                                    .ToList();
+
+                                if (passengersToMove.Count > 0)
+                                {
+                                    foreach (var p in passengersToMove)
+                                    {
+                                        p.RideId = targetRideId;
+                                        p.Status = RidePassengerStatus.Joined; // Reiniciar a Joined en el nuevo grupo
+                                    }
+
+                                    int movedCount = passengersToMove.Count;
+                                    var currentTargetRide = await _context.Rides.Include(r => r.OriginStopPoint).FirstOrDefaultAsync(r => r.Id == targetRideId);
+                                    if (currentTargetRide != null)
+                                    {
+                                        currentTargetRide.CurrentSeats += movedCount;
+                                        candidateOtherRide.CurrentSeats = 0;
+                                        candidateOtherRide.Status = RideStatus.Cancelled;
+                                        await _context.SaveChangesAsync();
+
+                                        var oldRideGroup = RideHub.GetRideGroupName(candidateOtherRide.Id);
+                                        await _hubContext.Clients.Group(oldRideGroup).SendAsync("RideMerged", new RideMergedEvent
+                                        {
+                                            SourceRideId = candidateOtherRide.Id,
+                                            TargetRideId = targetRideId,
+                                            Message = "Tu grupo ha sido fusionado automáticamente con otro viaje disponible en tu mismo paradero.",
+                                            NewCurrentSeats = currentTargetRide.CurrentSeats,
+                                            MaxSeats = currentTargetRide.MaxSeats,
+                                            MergedAt = DateTime.UtcNow
+                                        });
+
+                                        await _hubContext.Clients.Group(rideGroup).SendAsync("PassengersMerged", new
+                                        {
+                                            RideId = targetRideId,
+                                            NewCurrentSeats = currentTargetRide.CurrentSeats,
+                                            MaxSeats = currentTargetRide.MaxSeats,
+                                            Message = $"Se unieron {movedCount} pasajeros de otro viaje compatible."
+                                        });
+
+                                        // Si al fusionarse se llenó el ride:
+                                        if (currentTargetRide.CurrentSeats >= currentTargetRide.MaxSeats && currentTargetRide.DriverId == null)
+                                        {
+                                            currentTargetRide.Status = RideStatus.SearchingDriver;
+                                            currentTargetRide.StatusChangedAt = DateTime.UtcNow;
+                                            await _context.SaveChangesAsync();
+
+                                            await _hubContext.Clients.Group(rideGroup).SendAsync("RideReady", new RideReadyEvent
+                                            {
+                                                RideId = currentTargetRide.Id,
+                                                PassengerCount = currentTargetRide.CurrentSeats,
+                                                StopPointName = currentTargetRide.OriginStopPoint?.Name ?? string.Empty,
+                                                TotalPrice = currentTargetRide.TotalPrice,
+                                                PricePerPassenger = currentTargetRide.CurrentSeats > 0 ? currentTargetRide.TotalPrice / currentTargetRide.CurrentSeats : 0
+                                            });
+
+                                            await _hubContext.Clients.Group("drivers").SendAsync("NewRideAvailable", new NewRideAvailableEvent
+                                            {
+                                                RideId = currentTargetRide.Id,
+                                                OriginStopPointId = currentTargetRide.OriginStopPointId,
+                                                OriginStopPointName = currentTargetRide.OriginStopPoint?.Name ?? string.Empty,
+                                                PassengerCount = currentTargetRide.CurrentSeats,
+                                                CreatedAt = DateTime.UtcNow,
+                                                TotalPrice = currentTargetRide.TotalPrice
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -649,7 +778,7 @@ public class RideSearchService : IRideSearchService
         var passenger = await _context.RidePassengers
             .Include(rp => rp.Ride)
             .FirstOrDefaultAsync(rp => rp.UserId == userId 
-                && rp.Status == RidePassengerStatus.Joined
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
                 && rp.Ride.Status == RideStatus.DriverAssigned);
 
         if (passenger == null)
@@ -675,7 +804,7 @@ public class RideSearchService : IRideSearchService
                     .Select(rp => rp.UserId)
                     .ToList(),
                 PassengerNames = r.RidePassengers
-                    .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Boarded)
+                    .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready || rp.Status == RidePassengerStatus.Boarded)
                     .Select(rp => rp.User.FirstName)
                     .ToList()
             })
@@ -746,7 +875,7 @@ public class RideSearchService : IRideSearchService
             .ToList();
 
         var nonBoardedPassengers = ride.RidePassengers
-            .Where(rp => rp.Status == RidePassengerStatus.Joined)
+            .Where(rp => rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
             .ToList();
 
         if (!boardedPassengers.Any() && !nonBoardedPassengers.Any())
@@ -835,7 +964,7 @@ public class RideSearchService : IRideSearchService
 
         foreach (var rp in ride.RidePassengers)
         {
-            if (rp.Status == RidePassengerStatus.Boarded || rp.Status == RidePassengerStatus.Joined)
+            if (rp.Status == RidePassengerStatus.Boarded || rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
             {
                 rp.Status = RidePassengerStatus.DroppedOff;
             }
@@ -866,7 +995,7 @@ public class RideSearchService : IRideSearchService
             .Include(rp => rp.Ride)
             .ThenInclude(r => r.OriginStopPoint)
             .FirstOrDefaultAsync(rp => rp.UserId == userId 
-                && rp.Status == RidePassengerStatus.Joined
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
                 && rp.Ride.Status == RideStatus.WaitingForPassengers);
 
         if (passenger == null)
@@ -920,7 +1049,7 @@ public class RideSearchService : IRideSearchService
         var passenger = await _context.RidePassengers
             .Include(rp => rp.Ride)
             .FirstOrDefaultAsync(rp => rp.UserId == passengerUserId 
-                && rp.Status == RidePassengerStatus.Joined
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
                 && rp.Ride.DriverId == driver.Id
                 && rp.Ride.Status == RideStatus.DriverAssigned);
 
@@ -987,5 +1116,184 @@ public class RideSearchService : IRideSearchService
         }
 
         return Result<bool>.Ok(true);
+    }
+
+    public async Task<Result<PassengerReadyResponseDto>> SetPassengerReadyAsync(Guid userId)
+    {
+        var passenger = await _context.RidePassengers
+            .Include(rp => rp.Ride)
+                .ThenInclude(r => r.OriginStopPoint)
+            .Include(rp => rp.User)
+            .FirstOrDefaultAsync(rp => rp.UserId == userId 
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready)
+                && rp.Ride.Status == RideStatus.WaitingForPassengers);
+
+        if (passenger == null)
+            return Result<PassengerReadyResponseDto>.Fail("No estás en ningún viaje en espera de pasajeros que puedas marcar como listo.");
+
+        var ride = passenger.Ride;
+        passenger.Status = RidePassengerStatus.Ready;
+        await _context.SaveChangesAsync();
+
+        var activePassengers = await _context.RidePassengers
+            .Include(rp => rp.User)
+            .Where(rp => rp.RideId == ride.Id 
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready))
+            .ToListAsync();
+
+        int totalActive = activePassengers.Count;
+        int readyCount = activePassengers.Count(p => p.Status == RidePassengerStatus.Ready);
+        bool allReady = totalActive > 0 && readyCount == totalActive;
+
+        var rideGroup = RideHub.GetRideGroupName(ride.Id);
+
+        // Notificar a todos en el grupo que un pasajero se marcó como listo
+        await _hubContext.Clients.Group(rideGroup).SendAsync("PassengerReadyStatusUpdated", new PassengerReadyStatusEvent
+        {
+            RideId = ride.Id,
+            PassengerUserId = userId,
+            PassengerFirstName = passenger.User?.FirstName ?? "Pasajero",
+            Status = RidePassengerStatus.Ready,
+            ReadyCount = readyCount,
+            TotalPassengers = totalActive,
+            AllPassengersReady = allReady,
+            Timestamp = DateTime.UtcNow
+        });
+
+        // Si todos los pasajeros del grupo se pusieron listos, se cierra automáticamente y busca chofer
+        if (allReady)
+        {
+            await CloseRideAndSearchDriverAsync(userId);
+        }
+
+        return Result<PassengerReadyResponseDto>.Ok(new PassengerReadyResponseDto
+        {
+            RideId = ride.Id,
+            PassengerUserId = userId,
+            Status = RidePassengerStatus.Ready,
+            ReadyCount = readyCount,
+            TotalPassengers = totalActive,
+            AllPassengersReady = allReady,
+            Message = allReady 
+                ? "¡Todos los pasajeros están listos! Se ha iniciado la búsqueda de conductor automáticamente." 
+                : $"Te has marcado como listo ({readyCount}/{totalActive}). Esperando a los demás compañeros."
+        });
+    }
+
+    public async Task<Result<PassengerReadyResponseDto>> SetPassengerUnreadyAsync(Guid userId)
+    {
+        var passenger = await _context.RidePassengers
+            .Include(rp => rp.Ride)
+            .Include(rp => rp.User)
+            .FirstOrDefaultAsync(rp => rp.UserId == userId 
+                && rp.Status == RidePassengerStatus.Ready
+                && rp.Ride.Status == RideStatus.WaitingForPassengers);
+
+        if (passenger == null)
+            return Result<PassengerReadyResponseDto>.Fail("No estás en estado de preparado en ningún viaje en espera.");
+
+        var ride = passenger.Ride;
+        passenger.Status = RidePassengerStatus.Joined;
+        await _context.SaveChangesAsync();
+
+        var activePassengers = await _context.RidePassengers
+            .Where(rp => rp.RideId == ride.Id 
+                && (rp.Status == RidePassengerStatus.Joined || rp.Status == RidePassengerStatus.Ready))
+            .ToListAsync();
+
+        int totalActive = activePassengers.Count;
+        int readyCount = activePassengers.Count(p => p.Status == RidePassengerStatus.Ready);
+
+        var rideGroup = RideHub.GetRideGroupName(ride.Id);
+        await _hubContext.Clients.Group(rideGroup).SendAsync("PassengerReadyStatusUpdated", new PassengerReadyStatusEvent
+        {
+            RideId = ride.Id,
+            PassengerUserId = userId,
+            PassengerFirstName = passenger.User?.FirstName ?? "Pasajero",
+            Status = RidePassengerStatus.Joined,
+            ReadyCount = readyCount,
+            TotalPassengers = totalActive,
+            AllPassengersReady = false,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return Result<PassengerReadyResponseDto>.Ok(new PassengerReadyResponseDto
+        {
+            RideId = ride.Id,
+            PassengerUserId = userId,
+            Status = RidePassengerStatus.Joined,
+            ReadyCount = readyCount,
+            TotalPassengers = totalActive,
+            AllPassengersReady = false,
+            Message = "Has cancelado tu estado de preparado."
+        });
+    }
+
+    public async Task<Result<RideLocationDto>> UpdateRideLocationAsync(Guid driverUserId, Guid? rideId, UpdateRideLocationDto dto)
+    {
+        var driver = await _context.Drivers.FirstOrDefaultAsync(d => d.UserId == driverUserId && d.IsActive);
+        if (driver == null)
+            return Result<RideLocationDto>.Fail("No eres un conductor registrado.");
+
+        var query = _context.Rides.Where(r => r.DriverId == driver.Id
+            && (r.Status == RideStatus.DriverAssigned || r.Status == RideStatus.InProgress));
+
+        if (rideId.HasValue && rideId.Value != Guid.Empty)
+        {
+            query = query.Where(r => r.Id == rideId.Value);
+        }
+
+        var ride = await query.FirstOrDefaultAsync();
+        if (ride == null)
+            return Result<RideLocationDto>.Fail("No tienes ningún viaje activo en curso o asignado.");
+
+        ride.CurrentLatitude = dto.Latitude;
+        ride.CurrentLongitude = dto.Longitude;
+        ride.LastLocationUpdate = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var locationEvent = new RideLocationUpdatedEvent
+        {
+            RideId = ride.Id,
+            DriverId = driver.Id,
+            Latitude = dto.Latitude,
+            Longitude = dto.Longitude,
+            Heading = dto.Heading,
+            Speed = dto.Speed,
+            UpdatedAt = ride.LastLocationUpdate.Value
+        };
+
+        var rideGroup = RideHub.GetRideGroupName(ride.Id);
+        await _hubContext.Clients.Group(rideGroup).SendAsync("RideLocationUpdated", locationEvent);
+
+        return Result<RideLocationDto>.Ok(new RideLocationDto
+        {
+            RideId = ride.Id,
+            DriverId = driver.Id,
+            Latitude = dto.Latitude,
+            Longitude = dto.Longitude,
+            LastLocationUpdate = ride.LastLocationUpdate,
+            Status = ride.Status.ToString()
+        });
+    }
+
+    public async Task<Result<RideLocationDto>> GetRideLocationAsync(Guid rideId)
+    {
+        var ride = await _context.Rides
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == rideId);
+
+        if (ride == null)
+            return Result<RideLocationDto>.Fail("Viaje no encontrado.");
+
+        return Result<RideLocationDto>.Ok(new RideLocationDto
+        {
+            RideId = ride.Id,
+            DriverId = ride.DriverId,
+            Latitude = ride.CurrentLatitude,
+            Longitude = ride.CurrentLongitude,
+            LastLocationUpdate = ride.LastLocationUpdate,
+            Status = ride.Status.ToString()
+        });
     }
 }

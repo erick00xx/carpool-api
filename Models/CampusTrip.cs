@@ -32,6 +32,10 @@ public class CampusTrip : BaseEntity
     [MaxLength(255)]
     public string? RouteNotes { get; set; }
 
+    public double? CurrentLatitude { get; set; }
+    public double? CurrentLongitude { get; set; }
+    public DateTime? LastLocationUpdate { get; set; }
+
     public DateTime? StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
 

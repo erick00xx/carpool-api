@@ -21,4 +21,12 @@ public interface IRideSearchService
     Task<Result<bool>> CompleteTripAsync(Guid userId);
     Task<Result<bool>> CloseRideAndSearchDriverAsync(Guid userId);
     Task<Result<bool>> ConfirmPassengerBoardingByDriverAsync(Guid passengerUserId, Guid driverUserId);
+
+    // Flujo de pasajero preparado/listo para búsqueda anticipada de chofer
+    Task<Result<PassengerReadyResponseDto>> SetPassengerReadyAsync(Guid userId);
+    Task<Result<PassengerReadyResponseDto>> SetPassengerUnreadyAsync(Guid userId);
+
+    // Rastreo de ubicación del vehículo en tiempo real
+    Task<Result<RideLocationDto>> UpdateRideLocationAsync(Guid driverUserId, Guid? rideId, UpdateRideLocationDto dto);
+    Task<Result<RideLocationDto>> GetRideLocationAsync(Guid rideId);
 }

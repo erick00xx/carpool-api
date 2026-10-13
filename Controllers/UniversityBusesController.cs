@@ -46,6 +46,24 @@ public class UniversityBusesController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpGet("{busId}/location")]
+    [SwaggerOperation(Summary = "Rol: Estudiantes/Todos. Endpoint de emergencia para consultar las coordenadas GPS actuales del bus.")]
+    public async Task<IActionResult> GetBusLocation(Guid busId)
+    {
+        var result = await _busService.GetBusByIdAsync(busId);
+        if (!result.IsSuccess) return NotFound(new { error = result.Error });
+
+        return Ok(new
+        {
+            busId = result.Value.Id,
+            busName = result.Value.Name,
+            isSharingLocation = result.Value.IsSharingLocation,
+            latitude = result.Value.CurrentLatitude,
+            longitude = result.Value.CurrentLongitude,
+            lastLocationUpdate = result.Value.LastLocationUpdate
+        });
+    }
+
     // =========================================================================
     // ENDPOINTS PARA CHOFERES DE BUS (SECCIÓN EXCLUSIVA EN LA APP)
     // =========================================================================

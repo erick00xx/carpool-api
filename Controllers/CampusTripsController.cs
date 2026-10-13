@@ -209,6 +209,33 @@ public class CampusTripsController : ControllerBase
     }
 
     // =========================================================================
+    // RASTREO DE UBICACIÓN EN TIEMPO REAL
+    // =========================================================================
+
+    [HttpPost("{campusTripId}/location")]
+    [SwaggerOperation(Summary = "Rol: Conductor. Envía la ubicación GPS en vivo del vehículo para seguimiento en tiempo real por SignalR.")]
+    public async Task<IActionResult> UpdateTripLocation(Guid campusTripId, [FromBody] UpdateCampusTripLocationDto dto)
+    {
+        var auth = GetAuthData();
+        if (auth == null) return Unauthorized(new { error = "No estás autenticado." });
+
+        var result = await _campusTripService.UpdateTripLocationAsync(campusTripId, auth.Value.userId, dto);
+        if (!result.IsSuccess) return BadRequest(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{campusTripId}/location")]
+    [SwaggerOperation(Summary = "Rol: Pasajeros/Conductor. Endpoint de emergencia para consultar la última ubicación GPS conocida del vehículo en el viaje colaborativo.")]
+    public async Task<IActionResult> GetTripLocation(Guid campusTripId)
+    {
+        var result = await _campusTripService.GetTripLocationAsync(campusTripId);
+        if (!result.IsSuccess) return NotFound(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
+    // =========================================================================
     // PRIVADOS
     // =========================================================================
 

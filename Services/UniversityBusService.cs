@@ -13,11 +13,16 @@ public class UniversityBusService : IUniversityBusService
 {
     private readonly ApplicationDbContext _context;
     private readonly IHubContext<RideHub> _hubContext;
+    private readonly IHubContext<UniversityBusHub> _busHubContext;
 
-    public UniversityBusService(ApplicationDbContext context, IHubContext<RideHub> hubContext)
+    public UniversityBusService(
+        ApplicationDbContext context, 
+        IHubContext<RideHub> hubContext,
+        IHubContext<UniversityBusHub> busHubContext)
     {
         _context = context;
         _hubContext = hubContext;
+        _busHubContext = busHubContext;
     }
 
     public async Task<Result<List<UniversityBusDto>>> GetBusesByUniversityAsync(Guid universityId)
@@ -70,8 +75,8 @@ public class UniversityBusService : IUniversityBusService
         var driverName = driver != null ? $"{driver.FirstName} {driver.LastName}".Trim() : "Conductor";
 
         // Notificar en tiempo real a todos los estudiantes de la universidad
-        var groupName = RideHub.GetUniversityBusesGroupName(bus.UniversityId);
-        await _hubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", new BusStatusUpdatedEvent
+        var groupName = UniversityBusHub.GetUniversityBusesGroupName(bus.UniversityId);
+        var statusEvent = new BusStatusUpdatedEvent
         {
             BusId = bus.Id,
             BusName = bus.Name,
@@ -79,7 +84,9 @@ public class UniversityBusService : IUniversityBusService
             DriverName = driverName,
             Message = $"El {bus.Name} ha comenzado su recorrido y está transmitiendo ubicación en vivo.",
             UpdatedAt = DateTime.UtcNow
-        });
+        };
+        await _hubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", statusEvent);
+        await _busHubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", statusEvent);
 
         return Result<UniversityBusDto>.Ok(MapToDto(bus));
     }
@@ -97,8 +104,8 @@ public class UniversityBusService : IUniversityBusService
         bus.UserId = null;
         await _context.SaveChangesAsync();
 
-        var groupName = RideHub.GetUniversityBusesGroupName(bus.UniversityId);
-        await _hubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", new BusStatusUpdatedEvent
+        var groupName = UniversityBusHub.GetUniversityBusesGroupName(bus.UniversityId);
+        var stopEvent = new BusStatusUpdatedEvent
         {
             BusId = bus.Id,
             BusName = bus.Name,
@@ -106,7 +113,9 @@ public class UniversityBusService : IUniversityBusService
             DriverName = null,
             Message = $"El {bus.Name} ha finalizado su jornada.",
             UpdatedAt = DateTime.UtcNow
-        });
+        };
+        await _hubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", stopEvent);
+        await _busHubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", stopEvent);
 
         return Result<UniversityBusDto>.Ok(MapToDto(bus));
     }
@@ -128,15 +137,17 @@ public class UniversityBusService : IUniversityBusService
         await _context.SaveChangesAsync();
 
         // Emitir ping de coordenadas por SignalR a todos los estudiantes de la universidad
-        var groupName = RideHub.GetUniversityBusesGroupName(bus.UniversityId);
-        await _hubContext.Clients.Group(groupName).SendAsync("BusLocationUpdated", new BusLocationUpdatedEvent
+        var groupName = UniversityBusHub.GetUniversityBusesGroupName(bus.UniversityId);
+        var locationEvent = new BusLocationUpdatedEvent
         {
             BusId = bus.Id,
             BusName = bus.Name,
             Latitude = dto.Latitude,
             Longitude = dto.Longitude,
             UpdatedAt = bus.LastLocationUpdate.Value
-        });
+        };
+        await _hubContext.Clients.Group(groupName).SendAsync("BusLocationUpdated", locationEvent);
+        await _busHubContext.Clients.Group(groupName).SendAsync("BusLocationUpdated", locationEvent);
 
         return Result<bool>.Ok(true);
     }

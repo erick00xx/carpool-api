@@ -75,6 +75,12 @@ namespace CarpoolApi.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<double?>("CurrentLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("CurrentLongitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("DestinationAddress")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
@@ -92,6 +98,9 @@ namespace CarpoolApi.Migrations
 
                     b.Property<Guid?>("DriverUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastLocationUpdate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<double?>("OriginLatitude")
                         .HasColumnType("double precision");
@@ -303,6 +312,12 @@ namespace CarpoolApi.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<double?>("CurrentLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("CurrentLongitude")
+                        .HasColumnType("double precision");
+
                     b.Property<int>("CurrentSeats")
                         .HasColumnType("integer");
 
@@ -319,6 +334,9 @@ namespace CarpoolApi.Migrations
 
                     b.Property<Guid?>("DriverId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastLocationUpdate")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("MaxSeats")
                         .HasColumnType("integer");

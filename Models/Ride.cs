@@ -21,6 +21,10 @@ public class Ride : BaseEntity
     public DateTime StatusChangedAt { get; set; } = DateTime.UtcNow;
     public DateTime? DriverArrivedAt { get; set; }
 
+    public double? CurrentLatitude { get; set; }
+    public double? CurrentLongitude { get; set; }
+    public DateTime? LastLocationUpdate { get; set; }
+
     [Column(TypeName = "decimal(18,2)")]
     public decimal TotalPrice { get; set; }
 

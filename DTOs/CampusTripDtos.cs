@@ -188,3 +188,31 @@ public class MyActiveCampusTripDto
     public CampusTripDetailDto? ActiveCampusTrip { get; set; }
     public CampusTripPassengerDto? ActivePassenger { get; set; }
 }
+
+/// <summary>
+/// DTO enviado por el conductor de CampusTrip para actualizar la ubicación GPS de su auto en vivo.
+/// </summary>
+public class UpdateCampusTripLocationDto
+{
+    [Required]
+    public double Latitude { get; set; }
+
+    [Required]
+    public double Longitude { get; set; }
+
+    public double? Heading { get; set; }
+    public double? Speed { get; set; }
+}
+
+/// <summary>
+/// DTO para consultar la ubicación GPS en vivo de un viaje colaborativo (CampusTrip).
+/// </summary>
+public class CampusTripLocationDto
+{
+    public Guid CampusTripId { get; set; }
+    public Guid? DriverUserId { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public DateTime? LastLocationUpdate { get; set; }
+    public string Status { get; set; } = string.Empty;
+}

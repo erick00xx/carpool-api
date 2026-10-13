@@ -13,11 +13,16 @@ public class CampusTripService : ICampusTripService
 {
     private readonly ApplicationDbContext _context;
     private readonly IHubContext<RideHub> _hubContext;
+    private readonly IHubContext<CampusTripHub> _campusTripHubContext;
 
-    public CampusTripService(ApplicationDbContext context, IHubContext<RideHub> hubContext)
+    public CampusTripService(
+        ApplicationDbContext context, 
+        IHubContext<RideHub> hubContext,
+        IHubContext<CampusTripHub> campusTripHubContext)
     {
         _context = context;
         _hubContext = hubContext;
+        _campusTripHubContext = campusTripHubContext;
     }
 
     // =========================================================================
@@ -792,4 +797,64 @@ public class CampusTripService : ICampusTripService
     }
 
     private static double ToRadians(double angle) => angle * (Math.PI / 180);
+
+    public async Task<Result<CampusTripLocationDto>> UpdateTripLocationAsync(Guid campusTripId, Guid driverUserId, UpdateCampusTripLocationDto dto)
+    {
+        var trip = await _context.CampusTrips
+            .FirstOrDefaultAsync(t => t.Id == campusTripId && t.DriverUserId == driverUserId
+                && (t.Status == CampusTripStatus.Open || t.Status == CampusTripStatus.InProgress));
+
+        if (trip == null)
+            return Result<CampusTripLocationDto>.Fail("No tienes un viaje universitario activo o no eres el conductor.");
+
+        trip.CurrentLatitude = dto.Latitude;
+        trip.CurrentLongitude = dto.Longitude;
+        trip.LastLocationUpdate = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var locationEvent = new CampusTripLocationUpdatedEvent
+        {
+            CampusTripId = trip.Id,
+            DriverUserId = driverUserId,
+            Latitude = dto.Latitude,
+            Longitude = dto.Longitude,
+            Heading = dto.Heading,
+            Speed = dto.Speed,
+            UpdatedAt = trip.LastLocationUpdate.Value
+        };
+
+        var groupName = CampusTripHub.GetCampusTripGroupName(trip.Id);
+        await _hubContext.Clients.Group(groupName).SendAsync("CampusTripLocationUpdated", locationEvent);
+        await _campusTripHubContext.Clients.Group(groupName).SendAsync("CampusTripLocationUpdated", locationEvent);
+
+        return Result<CampusTripLocationDto>.Ok(new CampusTripLocationDto
+        {
+            CampusTripId = trip.Id,
+            DriverUserId = driverUserId,
+            Latitude = dto.Latitude,
+            Longitude = dto.Longitude,
+            LastLocationUpdate = trip.LastLocationUpdate,
+            Status = trip.Status.ToString()
+        });
+    }
+
+    public async Task<Result<CampusTripLocationDto>> GetTripLocationAsync(Guid campusTripId)
+    {
+        var trip = await _context.CampusTrips
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == campusTripId);
+
+        if (trip == null)
+            return Result<CampusTripLocationDto>.Fail("Viaje no encontrado.");
+
+        return Result<CampusTripLocationDto>.Ok(new CampusTripLocationDto
+        {
+            CampusTripId = trip.Id,
+            DriverUserId = trip.DriverUserId,
+            Latitude = trip.CurrentLatitude,
+            Longitude = trip.CurrentLongitude,
+            LastLocationUpdate = trip.LastLocationUpdate,
+            Status = trip.Status.ToString()
+        });
+    }
 }
