@@ -130,20 +130,35 @@ public class RideHub : Hub
     /// Nombre de grupo estándar para todos los buses de una universidad.
     /// </summary>
     public static string GetUniversityBusesGroupName(Guid universityId) => $"university-buses:{universityId}";
+    public static string GetUniversityBusRouteGroupName(Guid universityId, string routeName) => $"university-buses:{universityId}:{routeName.Trim().ToLowerInvariant()}";
 
-    public async Task JoinUniversityBusesGroup(Guid universityId)
+    public async Task JoinUniversityBusesGroup(Guid universityId, string? routeName = null)
     {
         var groupName = GetUniversityBusesGroupName(universityId);
         await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
+
+        if (!string.IsNullOrWhiteSpace(routeName))
+        {
+            var routeGroupName = GetUniversityBusRouteGroupName(universityId, routeName);
+            await Groups.AddToGroupAsync(Context.ConnectionId, routeGroupName);
+        }
+
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
-        Console.WriteLine($"[SignalR] Usuario {userId} se unió al canal de buses de la universidad {groupName}.");
+        Console.WriteLine($"[SignalR] Usuario {userId} se unió al canal de buses de la universidad {groupName} (Ruta: {routeName ?? "Todas"}).");
     }
 
-    public async Task LeaveUniversityBusesGroup(Guid universityId)
+    public async Task LeaveUniversityBusesGroup(Guid universityId, string? routeName = null)
     {
         var groupName = GetUniversityBusesGroupName(universityId);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, groupName);
+
+        if (!string.IsNullOrWhiteSpace(routeName))
+        {
+            var routeGroupName = GetUniversityBusRouteGroupName(universityId, routeName);
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, routeGroupName);
+        }
+
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "desconocido";
-        Console.WriteLine($"[SignalR] Usuario {userId} salió del canal de buses de la universidad {groupName}.");
+        Console.WriteLine($"[SignalR] Usuario {userId} salió del canal de buses de la universidad {groupName} (Ruta: {routeName ?? "Todas"}).");
     }
 }

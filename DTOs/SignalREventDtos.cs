@@ -267,8 +267,12 @@ public class BusLocationUpdatedEvent
 {
     public Guid BusId { get; set; }
     public string BusName { get; set; } = string.Empty;
+    public string? RouteName { get; set; } // "Ruta A", "Ruta B"
+    public string? RouteDestination { get; set; } // "Cono Sur", "Cono Norte / Centro"
     public double Latitude { get; set; }
     public double Longitude { get; set; }
+    public double? Heading { get; set; }
+    public double? Speed { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
@@ -279,6 +283,8 @@ public class BusStatusUpdatedEvent
 {
     public Guid BusId { get; set; }
     public string BusName { get; set; } = string.Empty;
+    public string? RouteName { get; set; } // "Ruta A", "Ruta B"
+    public string? RouteDestination { get; set; }
     public bool IsSharingLocation { get; set; }
     public string? DriverName { get; set; }
     public string Message { get; set; } = string.Empty;

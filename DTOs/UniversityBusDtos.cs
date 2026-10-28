@@ -9,6 +9,8 @@ public class UniversityBusDto
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? RouteName { get; set; } // "Ruta A", "Ruta B"
+    public string? RouteDestination { get; set; } // "Cono Sur", "Cono Norte / Centro"
     public bool IsSharingLocation { get; set; }
     public double? CurrentLatitude { get; set; }
     public double? CurrentLongitude { get; set; }
@@ -29,8 +31,14 @@ public class CreateUniversityBusDto
     [MaxLength(50)]
     public string Name { get; set; } = string.Empty; // Ej: "Bus 01"
 
+    [MaxLength(50)]
+    public string? RouteName { get; set; } // Ej: "Ruta A"
+
+    [MaxLength(100)]
+    public string? RouteDestination { get; set; } // Ej: "Cono Sur"
+
     [MaxLength(255)]
-    public string? RouteNotes { get; set; } // Ej: "Ruta Cono Sur -> Campus Capanique"
+    public string? RouteNotes { get; set; } // Ej: "Bajadas: Grifo Manuel A. Odría, Av. Leguía, Óvalo Tarapacá"
 
     [MaxLength(255)]
     public string? ScheduleNotes { get; set; } // Ej: "Turno Noche: 3 vueltas desde las 8:00 PM"
@@ -44,11 +52,29 @@ public class UpdateUniversityBusDto
     [MaxLength(50)]
     public string? Name { get; set; }
 
+    [MaxLength(50)]
+    public string? RouteName { get; set; } // Ej: "Ruta A"
+
+    [MaxLength(100)]
+    public string? RouteDestination { get; set; } // Ej: "Cono Sur"
+
     [MaxLength(255)]
     public string? RouteNotes { get; set; }
 
     [MaxLength(255)]
     public string? ScheduleNotes { get; set; }
+}
+
+/// <summary>
+/// DTO opcional para cuando el chofer inicia la transmisión de ubicación y desea confirmar o cambiar la ruta que tomará.
+/// </summary>
+public class StartSharingBusLocationDto
+{
+    [MaxLength(50)]
+    public string? RouteName { get; set; } // "Ruta A", "Ruta B"
+
+    [MaxLength(100)]
+    public string? RouteDestination { get; set; }
 }
 
 /// <summary>
@@ -61,6 +87,9 @@ public class UpdateBusLocationDto
 
     [Required]
     public double Longitude { get; set; }
+
+    public double? Heading { get; set; }
+    public double? Speed { get; set; }
 }
 
 /// <summary>

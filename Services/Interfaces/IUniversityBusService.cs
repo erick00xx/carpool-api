@@ -6,11 +6,11 @@ namespace CarpoolApi.Services.Interfaces;
 public interface IUniversityBusService
 {
     // Consultas para estudiantes y usuarios
-    Task<Result<List<UniversityBusDto>>> GetBusesByUniversityAsync(Guid universityId);
+    Task<Result<List<UniversityBusDto>>> GetBusesByUniversityAsync(Guid universityId, string? routeName = null);
     Task<Result<UniversityBusDto>> GetBusByIdAsync(Guid busId);
 
     // Acciones del Chofer de Bus
-    Task<Result<UniversityBusDto>> StartSharingLocationAsync(Guid busId, Guid driverUserId);
+    Task<Result<UniversityBusDto>> StartSharingLocationAsync(Guid busId, Guid driverUserId, StartSharingBusLocationDto? dto = null);
     Task<Result<UniversityBusDto>> StopSharingLocationAsync(Guid busId, Guid driverUserId);
     Task<Result<bool>> UpdateLocationAsync(Guid busId, Guid driverUserId, UpdateBusLocationDto dto);
 

@@ -24,13 +24,13 @@ public class UniversityBusesController : ControllerBase
     // =========================================================================
 
     [HttpGet]
-    [SwaggerOperation(Summary = "Rol: Estudiantes/Todos. Obtiene la lista de buses de la universidad con su estado en vivo, notas de ruta y horario.")]
-    public async Task<IActionResult> GetBuses()
+    [SwaggerOperation(Summary = "Rol: Estudiantes/Todos. Obtiene la lista de buses de la universidad con su estado en vivo, ruta (ej: Ruta A, Ruta B), notas de paradas y horario.")]
+    public async Task<IActionResult> GetBuses([FromQuery] string? routeName = null)
     {
         var auth = GetAuthData();
         if (auth == null) return Unauthorized(new { error = "Usuario no autenticado o sin universidad asignada." });
 
-        var result = await _busService.GetBusesByUniversityAsync(auth.Value.universityId);
+        var result = await _busService.GetBusesByUniversityAsync(auth.Value.universityId, routeName);
         if (!result.IsSuccess) return BadRequest(new { error = result.Error });
 
         return Ok(result.Value);
@@ -57,6 +57,8 @@ public class UniversityBusesController : ControllerBase
         {
             busId = result.Value.Id,
             busName = result.Value.Name,
+            routeName = result.Value.RouteName,
+            routeDestination = result.Value.RouteDestination,
             isSharingLocation = result.Value.IsSharingLocation,
             latitude = result.Value.CurrentLatitude,
             longitude = result.Value.CurrentLongitude,
@@ -70,13 +72,13 @@ public class UniversityBusesController : ControllerBase
 
     [HttpPut("{busId}/start-sharing")]
     [Authorize(Roles = "BusDriver,Admin")]
-    [SwaggerOperation(Summary = "Rol: Chofer de Bus / Admin. El chofer toma el bus y comienza a compartir su ubicación en vivo.")]
-    public async Task<IActionResult> StartSharingLocation(Guid busId)
+    [SwaggerOperation(Summary = "Rol: Chofer de Bus / Admin. El chofer toma el bus y comienza a compartir su ubicación en vivo, opcionalmente asignando o confirmando la ruta.")]
+    public async Task<IActionResult> StartSharingLocation(Guid busId, [FromBody] StartSharingBusLocationDto? dto = null)
     {
         var auth = GetAuthData();
         if (auth == null) return Unauthorized(new { error = "Usuario no autenticado." });
 
-        var result = await _busService.StartSharingLocationAsync(busId, auth.Value.userId);
+        var result = await _busService.StartSharingLocationAsync(busId, auth.Value.userId, dto);
         if (!result.IsSuccess) return BadRequest(new { error = result.Error });
 
         return Ok(result.Value);

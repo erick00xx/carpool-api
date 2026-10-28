@@ -21,9 +21,16 @@ public class UniversityBus : BaseEntity
     public double? CurrentLongitude { get; set; }
     public DateTime? LastLocationUpdate { get; set; }
 
-    // Información informativa para los alumnos
+    // Información de la ruta asignada (ej: "Ruta A", "Ruta B")
+    [MaxLength(50)]
+    public string? RouteName { get; set; } // "Ruta A", "Ruta B"
+
+    [MaxLength(100)]
+    public string? RouteDestination { get; set; } // Ej: "Cono Sur", "Cono Norte / Centro"
+
+    // Información informativa para los alumnos (bajadas en el camino, paraderos de descenso)
     [MaxLength(255)]
-    public string? RouteNotes { get; set; } // Ej: "Ruta Cono Sur -> Campus Capanique"
+    public string? RouteNotes { get; set; } // Ej: "Bajadas: Grifo Manuel A. Odría, Av. Leguía, Óvalo Tarapacá"
 
     [MaxLength(255)]
     public string? ScheduleNotes { get; set; } // Ej: "Turno Noche: 3 vueltas desde las 8:00 PM"

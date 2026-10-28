@@ -622,6 +622,14 @@ namespace CarpoolApi.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("RouteDestination")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RouteName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("RouteNotes")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");

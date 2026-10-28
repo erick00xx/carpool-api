@@ -25,15 +25,20 @@ public class UniversityBusService : IUniversityBusService
         _busHubContext = busHubContext;
     }
 
-    public async Task<Result<List<UniversityBusDto>>> GetBusesByUniversityAsync(Guid universityId)
+    public async Task<Result<List<UniversityBusDto>>> GetBusesByUniversityAsync(Guid universityId, string? routeName = null)
     {
-        var buses = await _context.UniversityBuses
+        var query = _context.UniversityBuses
             .AsNoTracking()
             .Include(b => b.User)
-            .Where(b => b.UniversityId == universityId && b.IsActive)
-            .OrderBy(b => b.Name)
-            .ToListAsync();
+            .Where(b => b.UniversityId == universityId && b.IsActive);
 
+        if (!string.IsNullOrWhiteSpace(routeName))
+        {
+            var trimmedRoute = routeName.Trim().ToLower();
+            query = query.Where(b => b.RouteName != null && b.RouteName.ToLower() == trimmedRoute);
+        }
+
+        var buses = await query.OrderBy(b => b.Name).ToListAsync();
         var result = buses.Select(MapToDto).ToList();
         return Result<List<UniversityBusDto>>.Ok(result);
     }
@@ -51,7 +56,7 @@ public class UniversityBusService : IUniversityBusService
         return Result<UniversityBusDto>.Ok(MapToDto(bus));
     }
 
-    public async Task<Result<UniversityBusDto>> StartSharingLocationAsync(Guid busId, Guid driverUserId)
+    public async Task<Result<UniversityBusDto>> StartSharingLocationAsync(Guid busId, Guid driverUserId, StartSharingBusLocationDto? dto = null)
     {
         var bus = await _context.UniversityBuses
             .Include(b => b.User)
@@ -69,6 +74,15 @@ public class UniversityBusService : IUniversityBusService
         bus.IsSharingLocation = true;
         bus.UserId = driverUserId;
         bus.LastLocationUpdate = DateTime.UtcNow;
+
+        if (dto != null)
+        {
+            if (!string.IsNullOrWhiteSpace(dto.RouteName))
+                bus.RouteName = dto.RouteName.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.RouteDestination))
+                bus.RouteDestination = dto.RouteDestination.Trim();
+        }
+
         await _context.SaveChangesAsync();
 
         var driver = await _context.Users.FindAsync(driverUserId);
@@ -76,17 +90,27 @@ public class UniversityBusService : IUniversityBusService
 
         // Notificar en tiempo real a todos los estudiantes de la universidad
         var groupName = UniversityBusHub.GetUniversityBusesGroupName(bus.UniversityId);
+        var routeLabel = !string.IsNullOrWhiteSpace(bus.RouteName) ? $" ({bus.RouteName})" : "";
         var statusEvent = new BusStatusUpdatedEvent
         {
             BusId = bus.Id,
             BusName = bus.Name,
+            RouteName = bus.RouteName,
+            RouteDestination = bus.RouteDestination,
             IsSharingLocation = true,
             DriverName = driverName,
-            Message = $"El {bus.Name} ha comenzado su recorrido y está transmitiendo ubicación en vivo.",
+            Message = $"El {bus.Name}{routeLabel} ha comenzado su recorrido y está transmitiendo ubicación en vivo.",
             UpdatedAt = DateTime.UtcNow
         };
         await _hubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", statusEvent);
         await _busHubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", statusEvent);
+
+        if (!string.IsNullOrWhiteSpace(bus.RouteName))
+        {
+            var routeGroupName = UniversityBusHub.GetUniversityBusRouteGroupName(bus.UniversityId, bus.RouteName);
+            await _hubContext.Clients.Group(routeGroupName).SendAsync("BusStatusUpdated", statusEvent);
+            await _busHubContext.Clients.Group(routeGroupName).SendAsync("BusStatusUpdated", statusEvent);
+        }
 
         return Result<UniversityBusDto>.Ok(MapToDto(bus));
     }
@@ -105,17 +129,27 @@ public class UniversityBusService : IUniversityBusService
         await _context.SaveChangesAsync();
 
         var groupName = UniversityBusHub.GetUniversityBusesGroupName(bus.UniversityId);
+        var routeLabel = !string.IsNullOrWhiteSpace(bus.RouteName) ? $" ({bus.RouteName})" : "";
         var stopEvent = new BusStatusUpdatedEvent
         {
             BusId = bus.Id,
             BusName = bus.Name,
+            RouteName = bus.RouteName,
+            RouteDestination = bus.RouteDestination,
             IsSharingLocation = false,
             DriverName = null,
-            Message = $"El {bus.Name} ha finalizado su jornada.",
+            Message = $"El {bus.Name}{routeLabel} ha finalizado su jornada.",
             UpdatedAt = DateTime.UtcNow
         };
         await _hubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", stopEvent);
         await _busHubContext.Clients.Group(groupName).SendAsync("BusStatusUpdated", stopEvent);
+
+        if (!string.IsNullOrWhiteSpace(bus.RouteName))
+        {
+            var routeGroupName = UniversityBusHub.GetUniversityBusRouteGroupName(bus.UniversityId, bus.RouteName);
+            await _hubContext.Clients.Group(routeGroupName).SendAsync("BusStatusUpdated", stopEvent);
+            await _busHubContext.Clients.Group(routeGroupName).SendAsync("BusStatusUpdated", stopEvent);
+        }
 
         return Result<UniversityBusDto>.Ok(MapToDto(bus));
     }
@@ -142,12 +176,23 @@ public class UniversityBusService : IUniversityBusService
         {
             BusId = bus.Id,
             BusName = bus.Name,
+            RouteName = bus.RouteName,
+            RouteDestination = bus.RouteDestination,
             Latitude = dto.Latitude,
             Longitude = dto.Longitude,
+            Heading = dto.Heading,
+            Speed = dto.Speed,
             UpdatedAt = bus.LastLocationUpdate.Value
         };
         await _hubContext.Clients.Group(groupName).SendAsync("BusLocationUpdated", locationEvent);
         await _busHubContext.Clients.Group(groupName).SendAsync("BusLocationUpdated", locationEvent);
+
+        if (!string.IsNullOrWhiteSpace(bus.RouteName))
+        {
+            var routeGroupName = UniversityBusHub.GetUniversityBusRouteGroupName(bus.UniversityId, bus.RouteName);
+            await _hubContext.Clients.Group(routeGroupName).SendAsync("BusLocationUpdated", locationEvent);
+            await _busHubContext.Clients.Group(routeGroupName).SendAsync("BusLocationUpdated", locationEvent);
+        }
 
         return Result<bool>.Ok(true);
     }
@@ -158,6 +203,8 @@ public class UniversityBusService : IUniversityBusService
         {
             UniversityId = universityId,
             Name = dto.Name.Trim(),
+            RouteName = dto.RouteName?.Trim(),
+            RouteDestination = dto.RouteDestination?.Trim(),
             RouteNotes = dto.RouteNotes?.Trim(),
             ScheduleNotes = dto.ScheduleNotes?.Trim(),
             IsActive = true,
@@ -182,6 +229,12 @@ public class UniversityBusService : IUniversityBusService
 
         if (!string.IsNullOrWhiteSpace(dto.Name))
             bus.Name = dto.Name.Trim();
+
+        if (dto.RouteName != null)
+            bus.RouteName = string.IsNullOrWhiteSpace(dto.RouteName) ? null : dto.RouteName.Trim();
+
+        if (dto.RouteDestination != null)
+            bus.RouteDestination = string.IsNullOrWhiteSpace(dto.RouteDestination) ? null : dto.RouteDestination.Trim();
 
         if (dto.RouteNotes != null)
             bus.RouteNotes = dto.RouteNotes.Trim();
@@ -237,6 +290,8 @@ public class UniversityBusService : IUniversityBusService
         {
             Id = bus.Id,
             Name = bus.Name,
+            RouteName = bus.RouteName,
+            RouteDestination = bus.RouteDestination,
             IsSharingLocation = bus.IsSharingLocation,
             CurrentLatitude = bus.CurrentLatitude,
             CurrentLongitude = bus.CurrentLongitude,

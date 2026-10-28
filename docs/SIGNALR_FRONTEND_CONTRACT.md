@@ -347,40 +347,47 @@ interface CampusPassengerCancelledEvent {
 
 ---
 
-## 4. Hub: Buses Universitarios (UPT)
+## 4. Hub: Buses Universitarios (UPT) - Soporte Multi-Ruta
 
-- **Ruta del Hub:** `/hubs/bus`
+- **Ruta del Hub:** `/hubs/bus` (o `/hubs/ride`)
 - **Grupos:**
-  - `university-buses:{universityId}` → Todos los alumnos y choferes suscritos a la flota de buses de su universidad.
+  - `university-buses:{universityId}` → Todos los alumnos y choferes suscritos a la flota general de buses de la universidad.
+  - `university-buses:{universityId}:{routeName}` → Canal específico para una ruta concreta (ej: `university-buses:guid:ruta a`, `university-buses:guid:ruta b`).
 
 ### 4.1. Métodos Invocables por el Cliente (`connection.invoke`)
 
 | Método | Argumentos | Descripción |
 | :--- | :--- | :--- |
-| `JoinUniversityBusesGroup` | `universityId: string (UUID)` | Estudiante entra a la vista de buses para escuchar ubicación y estado. |
-| `LeaveUniversityBusesGroup` | `universityId: string (UUID)` | Estudiante sale de la vista de buses. |
-| `SendBusLocation` | `busId: string (UUID)`, `busName: string`, `universityId: string (UUID)`, `latitude: number`, `longitude: number` | El chofer del bus transmite ping de GPS directamente por WebSocket. |
+| `JoinUniversityBusesGroup` | `universityId: string (UUID)`, `routeName?: string (opcional)` | Estudiante entra a la vista de buses. Si envía `routeName` (ej: `"Ruta A"`), se suscribe al canal general y al de esa ruta. |
+| `LeaveUniversityBusesGroup` | `universityId: string (UUID)`, `routeName?: string (opcional)` | Estudiante sale de la vista de buses. |
+| `SendBusLocation` | `busId: UUID`, `busName: string`, `universityId: UUID`, `latitude: number`, `longitude: number`, `routeName?: string`, `routeDestination?: string`, `heading?: number`, `speed?: number` | Chofer del bus transmite ping de GPS directamente por WebSocket a 1 Hz. |
 
 ### 4.2. Eventos Emitidos por el Servidor (`connection.on`)
 
 #### 📍 `BusLocationUpdated`
-Emitido al grupo `university-buses:{universityId}` cada vez que un bus actualiza coordenadas.
+Emitido al grupo `university-buses:{universityId}` y al grupo de la ruta `university-buses:{universityId}:{routeName}` cuando el bus transmite sus coordenadas.
 ```typescript
 interface BusLocationUpdatedEvent {
   busId: string; // UUID
-  busName: string;
+  busName: string; // Ej: "Bus 01"
+  routeName?: string | null; // Ej: "Ruta A", "Ruta B"
+  routeDestination?: string | null; // Ej: "Cono Sur"
   latitude: number;
   longitude: number;
+  heading?: number | null; // Orientación en grados (0 - 360)
+  speed?: number | null; // Velocidad en km/h o m/s
   updatedAt: string; // ISO 8601
 }
 ```
 
 #### 🚌 `BusStatusUpdated`
-Emitido al grupo `university-buses:{universityId}` cuando un bus empieza a trabajar o finaliza su jornada.
+Emitido a los grupos cuando un bus empieza a trabajar o finaliza su jornada.
 ```typescript
 interface BusStatusUpdatedEvent {
   busId: string; // UUID
-  busName: string;
+  busName: string; // Ej: "Bus 01"
+  routeName?: string | null; // Ej: "Ruta A", "Ruta B"
+  routeDestination?: string | null; // Ej: "Cono Sur"
   isSharingLocation: boolean; // true = en ruta / trabajando, false = jornada finalizada
   driverName?: string | null;
   message: string;
