@@ -1029,6 +1029,10 @@
           <span>UniversityBus</span>
           <span class="nav-badge">Buses GPS</span>
         </a>
+        <a href="#news" class="nav-link">
+          <span>News</span>
+          <span class="nav-badge">Noticias UPT</span>
+        </a>
 
         <div class="nav-group-title">Enumeraciones</div>
         <a href="#enums" class="nav-link">
@@ -2548,6 +2552,112 @@
             <ul class="extra-list">
               <li><code>UserId -> OnDelete(DeleteBehavior.SetNull)</code>: Al desvincular al usuario chofer, el bus permanece en la flota y su campo UserId pasa a null.</li>
               <li><code>UniversityId -> OnDelete(DeleteBehavior.Restrict)</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- NEWS / NOTICIAS -->
+      <article class="entity-card" id="news">
+        <div class="entity-header">
+          <div class="entity-title-group">
+            <span class="entity-name">News</span>
+            <span class="table-badge">Tabla: News</span>
+          </div>
+          <span class="badge badge-pk">Hereda BaseEntity</span>
+        </div>
+        <div class="entity-desc">
+          Módulo de noticias, avisos y comunicados oficiales emitidos por la UPT o los administradores de la plataforma carpool. Permite enriquecer la experiencia de los estudiantes con avisos institucionales, cambios de rutas, feriados o noticias generales.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Propiedad (C#)</th>
+                <th>Columna PostgreSQL</th>
+                <th>Nulo</th>
+                <th>Restricciones / Atributos</th>
+                <th>Descripción y Reglas de Negocio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-prop">UniversityId</td>
+                <td class="col-db">uuid</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td><span class="badge badge-fk">FK -&gt; Universities.Id</span></td>
+                <td>Universidad asociada al comunicado (ej: UPT). Si es null, representa una noticia general para toda la comunidad.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Title</td>
+                <td class="col-db">character varying(200)</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>MaxLength(200), Required</td>
+                <td>Titular principal de la noticia o aviso institucional.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Summary</td>
+                <td class="col-db">character varying(500)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(500)</td>
+                <td>Resumen breve o copete introductorio para las tarjetas del feed móvil.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Content</td>
+                <td class="col-db">text</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Required</td>
+                <td>Cuerpo completo de la noticia, comunicado o instrucciones detalladas.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">ImageUrl</td>
+                <td class="col-db">character varying(500)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(500)</td>
+                <td>URL de la imagen destacada o banner de portada para el listado o detalle.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">ExternalUrl</td>
+                <td class="col-db">character varying(500)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(500)</td>
+                <td>Enlace web externo complementario (portal oficial UPT, PDF oficial o redes).</td>
+              </tr>
+              <tr>
+                <td class="col-prop">Category</td>
+                <td class="col-db">character varying(50)</td>
+                <td><span class="badge-null-yes">Sí</span></td>
+                <td>MaxLength(50)</td>
+                <td>Categoría temática (ej: "Aviso", "Institucional", "Transporte", "Eventos").</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsImportant</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>false</code></td>
+                <td>Bandera para fijar o destacar la noticia en la cabecera / carrusel de la aplicación móvil.</td>
+              </tr>
+              <tr>
+                <td class="col-prop">IsActive</td>
+                <td class="col-db">boolean</td>
+                <td><span class="badge-null-no">No</span></td>
+                <td>Default: <code>true</code></td>
+                <td>Control de publicación y borrado lógico (soft-delete).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="entity-extra">
+          <div>
+            <div class="extra-box-title"><span>🔗</span> Navegaciones</div>
+            <ul class="extra-list">
+              <li><code>University? University</code>: Universidad emisora de la noticia (opcional si es general).</li>
+            </ul>
+          </div>
+          <div>
+            <div class="extra-box-title"><span>⚡</span> Comportamiento de Claves Foráneas</div>
+            <ul class="extra-list">
+              <li><code>UniversityId -&gt; OnDelete(DeleteBehavior.Restrict)</code>: Protege la integridad referencial ante borrado de la universidad.</li>
             </ul>
           </div>
         </div>

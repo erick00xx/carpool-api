@@ -1,6 +1,7 @@
 using CarpoolApi.Data;
 using CarpoolApi.DTOs;
 using CarpoolApi.Models;
+using CarpoolApi.Services.Interfaces;
 using CarpoolApi.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,11 +11,16 @@ public class UserService : IUserService
 {
     private readonly ApplicationDbContext _context;
     private readonly IJsonPeService _jsonPeService;
+    private readonly IFileStorageService _fileStorageService;
 
-    public UserService(ApplicationDbContext context, IJsonPeService jsonPeService)
+    public UserService(
+        ApplicationDbContext context, 
+        IJsonPeService jsonPeService,
+        IFileStorageService fileStorageService)
     {
         _context = context;
         _jsonPeService = jsonPeService;
+        _fileStorageService = fileStorageService;
     }
 
     public async Task<PagedResult<IEnumerable<UsersDto>>> GetUsersAsync(
@@ -348,6 +354,54 @@ public class UserService : IUserService
             await transaction.RollbackAsync();
             return Result<BecomeDriverResponseDto>.Fail($"Error al activar perfil de conductor: {ex.Message}");
         }
+    }
+
+    public async Task<Result<string>> UpdateProfilePictureAsync(Guid userId, IFormFile file)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null)
+            return Result<string>.Fail("Usuario no encontrado.");
+
+        try
+        {
+            // Si el usuario ya tenía una foto previa guardada localmente, la eliminamos del disco
+            if (!string.IsNullOrWhiteSpace(user.ProfilePictureUrl))
+            {
+                await _fileStorageService.DeleteFileAsync(user.ProfilePictureUrl);
+            }
+
+            // Guardar nuevo archivo en subcarpeta "avatars"
+            var fileUrl = await _fileStorageService.SaveFileAsync(file, "avatars");
+
+            user.ProfilePictureUrl = fileUrl;
+            user.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return Result<string>.Ok(fileUrl);
+        }
+        catch (Exception ex)
+        {
+            return Result<string>.Fail($"Error al subir la imagen: {ex.Message}");
+        }
+    }
+
+    public async Task<Result<bool>> RemoveProfilePictureAsync(Guid userId)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null)
+            return Result<bool>.Fail("Usuario no encontrado.");
+
+        if (string.IsNullOrWhiteSpace(user.ProfilePictureUrl))
+            return Result<bool>.Fail("El usuario no tiene una foto de perfil establecida.");
+
+        // Eliminar archivo físico del disco si es local
+        await _fileStorageService.DeleteFileAsync(user.ProfilePictureUrl);
+
+        user.ProfilePictureUrl = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return Result<bool>.Ok(true);
     }
 
     private static UsersDto MapToDto(User user)

@@ -23,6 +23,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<CampusTrip> CampusTrips { get; set; }
     public DbSet<CampusTripPassenger> CampusTripPassengers { get; set; }
     public DbSet<UniversityBus> UniversityBuses { get; set; }
+    public DbSet<News> News { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -105,5 +106,11 @@ public class ApplicationDbContext : DbContext
             .WithMany()
             .HasForeignKey(ub => ub.UserId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<News>()
+            .HasOne(n => n.University)
+            .WithMany()
+            .HasForeignKey(n => n.UniversityId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

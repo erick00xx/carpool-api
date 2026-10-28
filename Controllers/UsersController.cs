@@ -128,4 +128,68 @@ public class UsersController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    // =========================================================================
+    // CRUD FOTO DE PERFIL (ALMACENAMIENTO LOCAL EN VPS)
+    // =========================================================================
+
+    [HttpPost("me/profile-picture")]
+    [Authorize]
+    [Consumes("multipart/form-data")]
+    [SwaggerOperation(Summary = "Sube o actualiza la foto de perfil del usuario en el disco del VPS (JPG, PNG, WEBP, máx 5MB).")]
+    public async Task<IActionResult> UploadProfilePicture(IFormFile file)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { error = "Usuario no autenticado." });
+
+        if (file == null || file.Length == 0)
+            return BadRequest(new { error = "Debes proporcionar un archivo de imagen válido." });
+
+        var result = await _userService.UpdateProfilePictureAsync(userId, file);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.Error });
+
+        return Ok(new
+        {
+            message = "Foto de perfil actualizada correctamente.",
+            profilePictureUrl = result.Value
+        });
+    }
+
+    [HttpDelete("me/profile-picture")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Elimina la foto de perfil del usuario autenticado tanto de la base de datos como del disco físico.")]
+    public async Task<IActionResult> DeleteProfilePicture()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { error = "Usuario no autenticado." });
+
+        var result = await _userService.RemoveProfilePictureAsync(userId);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.Error });
+
+        return Ok(new { message = "Foto de perfil eliminada correctamente." });
+    }
+
+    [HttpGet("me/profile-picture")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Obtiene la URL de la foto de perfil actual del usuario autenticado.")]
+    public async Task<IActionResult> GetMyProfilePicture()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new { error = "Usuario no autenticado." });
+
+        var userResult = await _userService.GetUserByIdAsync(userId);
+        if (!userResult.IsSuccess)
+            return NotFound(new { error = userResult.Error });
+
+        return Ok(new
+        {
+            userId = userResult.Value.Id,
+            profilePictureUrl = userResult.Value.ProfilePictureUrl
+        });
+    }
 }

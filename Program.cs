@@ -44,6 +44,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Dependency Injection
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUniversityService, UniversityService>();
@@ -56,6 +58,7 @@ builder.Services.AddScoped<IAgreementService, AgreementService>();
 builder.Services.AddScoped<IAdminDriverService, AdminDriverService>();
 builder.Services.AddScoped<ICampusTripService, CampusTripService>();
 builder.Services.AddScoped<IUniversityBusService, UniversityBusService>();
+builder.Services.AddScoped<INewsService, NewsService>();
 builder.Services.AddHttpClient<IJsonPeService, JsonPeService>();
 
 //Add CORS policy
@@ -156,7 +159,22 @@ app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 
+var configuredUploadsPath = builder.Configuration["Storage:UploadsPath"];
+var uploadsDirectory = !string.IsNullOrWhiteSpace(configuredUploadsPath)
+    ? (Path.IsPathRooted(configuredUploadsPath) ? configuredUploadsPath : Path.Combine(builder.Environment.ContentRootPath, configuredUploadsPath))
+    : Path.Combine(builder.Environment.ContentRootPath, "uploads");
+
+if (!Directory.Exists(uploadsDirectory))
+{
+    Directory.CreateDirectory(uploadsDirectory);
+}
+
 app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsDirectory),
+    RequestPath = "/uploads"
+});
 
 app.MapControllers();
 app.MapHub<RideHub>("/hubs/ride");

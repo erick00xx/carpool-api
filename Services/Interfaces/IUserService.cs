@@ -11,4 +11,6 @@ public interface IUserService
     Task<Result<bool>> UpdateUserAsync(Guid id, UpdateUserDto updateUserDto);
     Task<Result<bool>> DeleteUserAsync(Guid id);
     Task<Result<BecomeDriverResponseDto>> BecomeDriverAsync(Guid userId, BecomeDriverDto dto);
+    Task<Result<string>> UpdateProfilePictureAsync(Guid userId, IFormFile file);
+    Task<Result<bool>> RemoveProfilePictureAsync(Guid userId);
 }
