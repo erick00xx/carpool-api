@@ -216,3 +216,96 @@ public class CampusTripLocationDto
     public DateTime? LastLocationUpdate { get; set; }
     public string Status { get; set; } = string.Empty;
 }
+
+// =========================================================================
+// HISTORIAL, LISTADO ADMIN Y REPORTES
+// =========================================================================
+
+public class CampusTripFilterDto
+{
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+
+    public CampusTripStatus? Status { get; set; }
+    public Guid? UniversityId { get; set; }
+    public string? Direction { get; set; }
+    public Guid? DriverUserId { get; set; }
+    public Guid? PassengerUserId { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public string? SearchTerm { get; set; }
+    public string? SortBy { get; set; } = "CreatedAt";
+    public bool SortDescending { get; set; } = true;
+}
+
+public class CampusTripListDto
+{
+    public Guid Id { get; set; }
+    public Guid UniversityId { get; set; }
+    public string UniversityName { get; set; } = string.Empty;
+    public string Direction { get; set; } = string.Empty;
+    public CampusTripStatus Status { get; set; }
+    public Guid? DriverUserId { get; set; }
+    public string? DriverName { get; set; }
+    public string? VehiclePlate { get; set; }
+    public int TotalSeats { get; set; }
+    public int AvailableSeats { get; set; }
+    public int PassengerCount { get; set; }
+    public string? OriginReference { get; set; }
+    public string? DestinationAddress { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+}
+
+public class UserCampusTripHistoryFilterDto
+{
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+
+    public string? Role { get; set; } // "Driver" | "Passenger"
+    public string? Direction { get; set; }
+    public CampusTripStatus? Status { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+}
+
+public class UserCampusTripHistoryItemDto
+{
+    public Guid Id { get; set; }
+    public string Direction { get; set; } = string.Empty;
+    public CampusTripStatus Status { get; set; }
+    public string MyRole { get; set; } = string.Empty; // "Driver" | "Passenger"
+    public string UniversityName { get; set; } = string.Empty;
+    public string? DriverName { get; set; }
+    public string? OriginReference { get; set; }
+    public string? DestinationAddress { get; set; }
+    public int TotalSeats { get; set; }
+    public int AvailableSeats { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+}
+
+public class CampusTripReportFilterDto
+{
+    public Guid? UniversityId { get; set; }
+    public string? Direction { get; set; }
+    public CampusTripStatus? Status { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+}
+
+public class CampusTripReportDto
+{
+    public int TotalTrips { get; set; }
+    public int TotalOpen { get; set; }
+    public int TotalInProgress { get; set; }
+    public int TotalCompleted { get; set; }
+    public int TotalCancelled { get; set; }
+    public int TotalToUniversity { get; set; }
+    public int TotalFromUniversity { get; set; }
+    public int TotalSeatsOffered { get; set; }
+    public int TotalPassengers { get; set; }
+    public double AveragePassengersPerTrip { get; set; }
+}

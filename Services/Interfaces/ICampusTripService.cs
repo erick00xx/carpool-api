@@ -43,4 +43,13 @@ public interface ICampusTripService
     // ==========================================
     Task<Result<CampusTripLocationDto>> UpdateTripLocationAsync(Guid campusTripId, Guid driverUserId, UpdateCampusTripLocationDto dto);
     Task<Result<CampusTripLocationDto>> GetTripLocationAsync(Guid campusTripId);
+
+    // ==========================================
+    // HISTORIAL, LISTADO ADMIN Y REPORTES
+    // ==========================================
+    Task<PagedResult<IEnumerable<CampusTripListDto>>> GetCampusTripsAsync(CampusTripFilterDto filter);
+    Task<Result<CampusTripDetailDto>> GetCampusTripDetailAsync(Guid campusTripId);
+    Task<PagedResult<IEnumerable<UserCampusTripHistoryItemDto>>> GetUserCampusTripHistoryAsync(Guid userId, UserCampusTripHistoryFilterDto filter);
+    Task<Result<CampusTripDetailDto>> GetUserCampusTripHistoryDetailAsync(Guid userId, Guid campusTripId);
+    Task<Result<CampusTripReportDto>> GetCampusTripsReportAsync(CampusTripReportFilterDto filter);
 }

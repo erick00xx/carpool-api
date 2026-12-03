@@ -9,4 +9,5 @@ public interface IRideService
     Task<PagedResult<IEnumerable<RideListDto>>> GetRidesAsync(RideFilterDto filter);
     Task<PagedResult<IEnumerable<UserRideHistoryItemDto>>> GetUserRideHistoryAsync(Guid userId, UserRideHistoryFilterDto filter);
     Task<Result<UserRideHistoryDetailDto>> GetUserRideHistoryDetailAsync(Guid userId, Guid rideId);
+    Task<Result<RideReportDto>> GetRidesReportAsync(RideReportFilterDto filter);
 }

@@ -857,4 +857,199 @@ public class CampusTripService : ICampusTripService
             Status = trip.Status.ToString()
         });
     }
+
+    public async Task<PagedResult<IEnumerable<CampusTripListDto>>> GetCampusTripsAsync(CampusTripFilterDto filter)
+    {
+        var pageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+        var pageSize = filter.PageSize < 1 ? 10 : (filter.PageSize > 100 ? 100 : filter.PageSize);
+
+        var query = _context.CampusTrips.AsNoTracking().AsQueryable();
+
+        if (filter.Status.HasValue)
+            query = query.Where(t => t.Status == filter.Status.Value);
+
+        if (filter.UniversityId.HasValue)
+            query = query.Where(t => t.UniversityId == filter.UniversityId.Value);
+
+        if (!string.IsNullOrWhiteSpace(filter.Direction))
+            query = query.Where(t => t.Direction == filter.Direction);
+
+        if (filter.DriverUserId.HasValue)
+            query = query.Where(t => t.DriverUserId == filter.DriverUserId.Value);
+
+        if (filter.PassengerUserId.HasValue)
+            query = query.Where(t => t.Passengers.Any(p => p.PassengerUserId == filter.PassengerUserId.Value));
+
+        if (filter.StartDate.HasValue)
+            query = query.Where(t => t.CreatedAt >= filter.StartDate.Value);
+
+        if (filter.EndDate.HasValue)
+            query = query.Where(t => t.CreatedAt <= filter.EndDate.Value);
+
+        if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
+        {
+            var term = filter.SearchTerm.Trim().ToLower();
+            query = query.Where(t =>
+                (t.OriginReference != null && t.OriginReference.ToLower().Contains(term)) ||
+                (t.DestinationAddress != null && t.DestinationAddress.ToLower().Contains(term)) ||
+                (t.DriverUser != null && (
+                    t.DriverUser.FirstName.ToLower().Contains(term) ||
+                    t.DriverUser.LastName.ToLower().Contains(term))) ||
+                (t.Vehicle != null && t.Vehicle.PlateNumber.ToLower().Contains(term)));
+        }
+
+        query = filter.SortBy?.ToLower() switch
+        {
+            "status" => filter.SortDescending ? query.OrderByDescending(t => t.Status) : query.OrderBy(t => t.Status),
+            "startedat" => filter.SortDescending ? query.OrderByDescending(t => t.StartedAt) : query.OrderBy(t => t.StartedAt),
+            "completedat" => filter.SortDescending ? query.OrderByDescending(t => t.CompletedAt) : query.OrderBy(t => t.CompletedAt),
+            _ => filter.SortDescending ? query.OrderByDescending(t => t.CreatedAt) : query.OrderBy(t => t.CreatedAt)
+        };
+
+        var totalRecords = await query.CountAsync();
+
+        var items = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(t => new CampusTripListDto
+            {
+                Id = t.Id,
+                UniversityId = t.UniversityId,
+                UniversityName = t.University.Name,
+                Direction = t.Direction,
+                Status = t.Status,
+                DriverUserId = t.DriverUserId,
+                DriverName = t.DriverUser != null ? $"{t.DriverUser.FirstName} {t.DriverUser.LastName}" : null,
+                VehiclePlate = t.Vehicle != null ? t.Vehicle.PlateNumber : null,
+                TotalSeats = t.TotalSeats,
+                AvailableSeats = t.AvailableSeats,
+                PassengerCount = t.Passengers.Count(p => p.Status == CampusTripPassengerStatus.Accepted || p.Status == CampusTripPassengerStatus.Completed),
+                OriginReference = t.OriginReference,
+                DestinationAddress = t.DestinationAddress,
+                CreatedAt = t.CreatedAt,
+                StartedAt = t.StartedAt,
+                CompletedAt = t.CompletedAt
+            })
+            .ToListAsync();
+
+        return PagedResult<IEnumerable<CampusTripListDto>>.Ok(items, pageNumber, pageSize, totalRecords);
+    }
+
+    public async Task<Result<CampusTripDetailDto>> GetCampusTripDetailAsync(Guid campusTripId)
+    {
+        return await GetTripDetailInternalAsync(campusTripId);
+    }
+
+    public async Task<PagedResult<IEnumerable<UserCampusTripHistoryItemDto>>> GetUserCampusTripHistoryAsync(Guid userId, UserCampusTripHistoryFilterDto filter)
+    {
+        var pageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+        var pageSize = filter.PageSize < 1 ? 10 : (filter.PageSize > 100 ? 100 : filter.PageSize);
+
+        var query = _context.CampusTrips.AsNoTracking().AsQueryable();
+
+        if (string.Equals(filter.Role, "Driver", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(t => t.DriverUserId == userId);
+        }
+        else if (string.Equals(filter.Role, "Passenger", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(t => t.Passengers.Any(p => p.PassengerUserId == userId));
+        }
+        else
+        {
+            query = query.Where(t => t.DriverUserId == userId || t.Passengers.Any(p => p.PassengerUserId == userId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Direction))
+            query = query.Where(t => t.Direction == filter.Direction);
+
+        if (filter.Status.HasValue)
+            query = query.Where(t => t.Status == filter.Status.Value);
+
+        if (filter.StartDate.HasValue)
+            query = query.Where(t => t.CreatedAt >= filter.StartDate.Value);
+
+        if (filter.EndDate.HasValue)
+            query = query.Where(t => t.CreatedAt <= filter.EndDate.Value);
+
+        query = query.OrderByDescending(t => t.CreatedAt);
+
+        var totalRecords = await query.CountAsync();
+
+        var items = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(t => new UserCampusTripHistoryItemDto
+            {
+                Id = t.Id,
+                Direction = t.Direction,
+                Status = t.Status,
+                MyRole = t.DriverUserId == userId ? "Driver" : "Passenger",
+                UniversityName = t.University.Name,
+                DriverName = t.DriverUser != null ? $"{t.DriverUser.FirstName} {t.DriverUser.LastName}" : null,
+                OriginReference = t.OriginReference,
+                DestinationAddress = t.DestinationAddress,
+                TotalSeats = t.TotalSeats,
+                AvailableSeats = t.AvailableSeats,
+                CreatedAt = t.CreatedAt,
+                StartedAt = t.StartedAt,
+                CompletedAt = t.CompletedAt
+            })
+            .ToListAsync();
+
+        return PagedResult<IEnumerable<UserCampusTripHistoryItemDto>>.Ok(items, pageNumber, pageSize, totalRecords);
+    }
+
+    public async Task<Result<CampusTripDetailDto>> GetUserCampusTripHistoryDetailAsync(Guid userId, Guid campusTripId)
+    {
+        var participates = await _context.CampusTrips
+            .AsNoTracking()
+            .AnyAsync(t => t.Id == campusTripId && (t.DriverUserId == userId || t.Passengers.Any(p => p.PassengerUserId == userId)));
+
+        if (!participates)
+            return Result<CampusTripDetailDto>.Fail("Viaje colaborativo no encontrado o no pertenece a tu historial.");
+
+        return await GetTripDetailInternalAsync(campusTripId);
+    }
+
+    public async Task<Result<CampusTripReportDto>> GetCampusTripsReportAsync(CampusTripReportFilterDto filter)
+    {
+        var query = _context.CampusTrips.AsNoTracking().AsQueryable();
+
+        if (filter.UniversityId.HasValue)
+            query = query.Where(t => t.UniversityId == filter.UniversityId.Value);
+
+        if (!string.IsNullOrWhiteSpace(filter.Direction))
+            query = query.Where(t => t.Direction == filter.Direction);
+
+        if (filter.Status.HasValue)
+            query = query.Where(t => t.Status == filter.Status.Value);
+
+        if (filter.StartDate.HasValue)
+            query = query.Where(t => t.CreatedAt >= filter.StartDate.Value);
+
+        if (filter.EndDate.HasValue)
+            query = query.Where(t => t.CreatedAt <= filter.EndDate.Value);
+
+        var stats = await query
+            .GroupBy(_ => 1)
+            .Select(g => new CampusTripReportDto
+            {
+                TotalTrips = g.Count(),
+                TotalOpen = g.Count(t => t.Status == CampusTripStatus.Open),
+                TotalInProgress = g.Count(t => t.Status == CampusTripStatus.InProgress),
+                TotalCompleted = g.Count(t => t.Status == CampusTripStatus.Completed),
+                TotalCancelled = g.Count(t => t.Status == CampusTripStatus.Cancelled),
+                TotalToUniversity = g.Count(t => t.Direction == "ToUniversity"),
+                TotalFromUniversity = g.Count(t => t.Direction == "FromUniversity"),
+                TotalSeatsOffered = g.Sum(t => t.TotalSeats),
+                TotalPassengers = g.Sum(t => t.Passengers.Count(p => p.Status == CampusTripPassengerStatus.Accepted || p.Status == CampusTripPassengerStatus.Completed)),
+                AveragePassengersPerTrip = g.Any()
+                    ? g.Average(t => (double)t.Passengers.Count(p => p.Status == CampusTripPassengerStatus.Accepted || p.Status == CampusTripPassengerStatus.Completed))
+                    : 0d
+            })
+            .FirstOrDefaultAsync();
+
+        return Result<CampusTripReportDto>.Ok(stats ?? new CampusTripReportDto());
+    }
 }

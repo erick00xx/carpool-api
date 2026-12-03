@@ -111,4 +111,19 @@ public class RidesController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    /// <summary>
+    /// Obtiene el reporte agregado de viajes (Rides) para el panel administrativo.
+    /// </summary>
+    [HttpGet("report")]
+    [Authorize]
+    [SwaggerOperation(Summary = "Obtiene el reporte y estadísticas agregadas de viajes (Rides) para el panel administrativo")]
+    public async Task<IActionResult> GetRidesReport([FromQuery] RideReportFilterDto filter)
+    {
+        var result = await _rideService.GetRidesReportAsync(filter);
+        if (!result.IsSuccess)
+            return BadRequest(result.Error);
+
+        return Ok(result.Value);
+    }
 }

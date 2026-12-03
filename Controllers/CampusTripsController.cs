@@ -236,6 +236,97 @@ public class CampusTripsController : ControllerBase
     }
 
     // =========================================================================
+    // HISTORIAL DE USUARIO, LISTADO ADMIN Y REPORTES
+    // =========================================================================
+
+    [HttpGet]
+    [SwaggerOperation(Summary = "Panel Admin: Obtiene el listado paginado y filtrado de viajes colaborativos (CampusTrips).")]
+    public async Task<IActionResult> GetCampusTrips([FromQuery] CampusTripFilterDto filter)
+    {
+        var result = await _campusTripService.GetCampusTripsAsync(filter);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.Error });
+
+        var response = new
+        {
+            data = result.Value,
+            pagination = new
+            {
+                pageNumber = result.PageNumber,
+                pageSize = result.PageSize,
+                totalRecords = result.TotalRecords,
+                totalPages = result.TotalPages,
+                hasNextPage = result.HasNextPage,
+                hasPreviousPage = result.HasPreviousPage
+            }
+        };
+        return Ok(response);
+    }
+
+    [HttpGet("{id:guid}")]
+    [SwaggerOperation(Summary = "Panel Admin: Obtiene el detalle completo de un viaje colaborativo (CampusTrip) por su ID.")]
+    public async Task<IActionResult> GetCampusTripById(Guid id)
+    {
+        var result = await _campusTripService.GetCampusTripDetailAsync(id);
+        if (!result.IsSuccess)
+            return NotFound(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("my-history")]
+    [SwaggerOperation(Summary = "App Móvil: Obtiene el historial paginado de viajes colaborativos del usuario autenticado (conductor o pasajero).")]
+    public async Task<IActionResult> GetMyCampusTripHistory([FromQuery] UserCampusTripHistoryFilterDto filter)
+    {
+        var auth = GetAuthData();
+        if (auth == null) return Unauthorized(new { error = "No estás autenticado." });
+
+        var result = await _campusTripService.GetUserCampusTripHistoryAsync(auth.Value.userId, filter);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.Error });
+
+        var response = new
+        {
+            data = result.Value,
+            pagination = new
+            {
+                pageNumber = result.PageNumber,
+                pageSize = result.PageSize,
+                totalRecords = result.TotalRecords,
+                totalPages = result.TotalPages,
+                hasNextPage = result.HasNextPage,
+                hasPreviousPage = result.HasPreviousPage
+            }
+        };
+        return Ok(response);
+    }
+
+    [HttpGet("my-history/{id:guid}")]
+    [SwaggerOperation(Summary = "App Móvil: Obtiene el detalle de un viaje colaborativo específico del historial del usuario autenticado.")]
+    public async Task<IActionResult> GetMyCampusTripHistoryDetail(Guid id)
+    {
+        var auth = GetAuthData();
+        if (auth == null) return Unauthorized(new { error = "No estás autenticado." });
+
+        var result = await _campusTripService.GetUserCampusTripHistoryDetailAsync(auth.Value.userId, id);
+        if (!result.IsSuccess)
+            return NotFound(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("report")]
+    [SwaggerOperation(Summary = "Panel Admin: Obtiene el reporte y estadísticas agregadas de viajes colaborativos (CampusTrips).")]
+    public async Task<IActionResult> GetCampusTripsReport([FromQuery] CampusTripReportFilterDto filter)
+    {
+        var result = await _campusTripService.GetCampusTripsReportAsync(filter);
+        if (!result.IsSuccess)
+            return BadRequest(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
+    // =========================================================================
     // PRIVADOS
     // =========================================================================
 

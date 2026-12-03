@@ -367,4 +367,44 @@ public class RideService : IRideService
 
         return Result<UserRideHistoryDetailDto>.Ok(ride);
     }
+
+    public async Task<Result<RideReportDto>> GetRidesReportAsync(RideReportFilterDto filter)
+    {
+        var query = _context.Rides.AsNoTracking().AsQueryable();
+
+        if (filter.UniversityId.HasValue)
+            query = query.Where(r => r.UniversityId == filter.UniversityId.Value);
+
+        if (!string.IsNullOrWhiteSpace(filter.Direction))
+            query = query.Where(r => r.Direction == filter.Direction);
+
+        if (filter.Status.HasValue)
+            query = query.Where(r => r.Status == filter.Status.Value);
+
+        if (filter.StartDate.HasValue)
+            query = query.Where(r => r.CreatedAt >= filter.StartDate.Value);
+
+        if (filter.EndDate.HasValue)
+            query = query.Where(r => r.CreatedAt <= filter.EndDate.Value);
+
+        var stats = await query
+            .GroupBy(_ => 1)
+            .Select(g => new RideReportDto
+            {
+                TotalRides = g.Count(),
+                TotalCompleted = g.Count(r => r.Status == RideStatus.Completed),
+                TotalCancelled = g.Count(r => r.Status == RideStatus.Cancelled),
+                TotalInProgress = g.Count(r => r.Status == RideStatus.InProgress),
+                TotalPending = g.Count(r => r.Status == RideStatus.WaitingForPassengers || r.Status == RideStatus.SearchingDriver || r.Status == RideStatus.DriverAssigned),
+                TotalToUniversity = g.Count(r => r.Direction == "ToUniversity"),
+                TotalFromUniversity = g.Count(r => r.Direction == "FromUniversity"),
+                TotalPassengers = g.Sum(r => r.CurrentSeats),
+                TotalRevenue = g.Where(r => r.Status == RideStatus.Completed).Sum(r => r.TotalPrice),
+                AverageFare = g.Any() ? g.Average(r => r.TotalPrice) : 0m,
+                AveragePassengersPerRide = g.Any() ? g.Average(r => (double)r.CurrentSeats) : 0d
+            })
+            .FirstOrDefaultAsync();
+
+        return Result<RideReportDto>.Ok(stats ?? new RideReportDto());
+    }
 }

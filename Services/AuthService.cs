@@ -98,6 +98,10 @@ public class AuthService : IAuthService
         if (user == null)
         {
             isNewUser = true;
+            var university = await _context.Set<Models.University>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Name == "Universidad Privada de Tacna");
+
             user = new Models.User
             {
                 FirstName = !string.IsNullOrWhiteSpace(payload.GivenName) ? payload.GivenName.Trim() : (payload.Name ?? "Usuario").Trim(),
@@ -107,6 +111,7 @@ public class AuthService : IAuthService
                 GoogleId = googleId,
                 AuthProvider = "Google",
                 ProfilePictureUrl = payload.Picture,
+                UniversityId = university?.Id,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow,
                 LastLoginAt = DateTime.UtcNow
